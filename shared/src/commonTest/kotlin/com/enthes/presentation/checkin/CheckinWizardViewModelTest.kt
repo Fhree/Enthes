@@ -326,6 +326,50 @@ class CheckinWizardViewModelTest {
     }
 
     @Test
+    fun editModeBackFromJumpedStepReturnsToSummaryBeforeExiting() = runTest(testDispatcher) {
+        val original = DiseaseActivity(
+            id = "edit-3",
+            entryDate = LocalDate(2026, 11, 20),
+            morningStiffnessMinutes = 45,
+            globalPainLevel = 5,
+            fatigueLevel = 6,
+            hasActiveFlare = true,
+            createdAt = 1710000000000L,
+            painZones = setOf(PainZone.LUMBAR),
+        )
+        val repository = FakeDiseaseActivityRepository(listOf(original))
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = fixedClock,
+            activityId = original.id,
+            timeZone = TimeZone.UTC,
+        )
+        val effects = mutableListOf<CheckinWizardEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+
+        advanceUntilIdle()
+
+        viewModel.onEvent(CheckinWizardEvent.OnJumpToStep(CheckinWizardStep.PAIN))
+        assertEquals(CheckinWizardStep.PAIN, viewModel.uiState.value.currentStep)
+        viewModel.onEvent(CheckinWizardEvent.OnBack)
+        assertEquals(CheckinWizardStep.SUMMARY, viewModel.uiState.value.currentStep)
+        assertEquals(5, viewModel.uiState.value.globalPainLevel)
+        assertTrue(effects.isEmpty())
+
+        viewModel.onEvent(CheckinWizardEvent.OnJumpToStep(CheckinWizardStep.FLARE_AND_ZONES))
+        assertEquals(CheckinWizardStep.FLARE_AND_ZONES, viewModel.uiState.value.currentStep)
+        viewModel.onEvent(CheckinWizardEvent.OnBack)
+        assertEquals(CheckinWizardStep.SUMMARY, viewModel.uiState.value.currentStep)
+        assertTrue(effects.isEmpty())
+
+        viewModel.onEvent(CheckinWizardEvent.OnBack)
+        advanceUntilIdle()
+        assertEquals(listOf<CheckinWizardEffect>(CheckinWizardEffect.NavigateBack), effects)
+    }
+
+    @Test
     fun editModeSurfacesLoadFailedWhenRecordDoesNotExist() = runTest(testDispatcher) {
         val repository = FakeDiseaseActivityRepository()
         val viewModel = CheckinWizardViewModel(
