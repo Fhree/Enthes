@@ -3,6 +3,7 @@ package com.enthes.presentation.checkin
 import com.enthes.data.repository.FakeDiseaseActivityRepository
 import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.PainZone
+import com.enthes.presentation.checkin.components.PastOrPresentSelectableDates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -15,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -476,5 +478,54 @@ class CheckinWizardViewModelTest {
         assertFalse(viewModel.uiState.value.isSaving)
         assertTrue(repository.getAllActivities().first().isEmpty())
         assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun utcBoundary2330InEuropeMadridResolvesToLocalNextDayAndIsSelectable() = runTest(testDispatcher) {
+        val madridZone = TimeZone.of("Europe/Madrid")
+
+        // Winter (CET, UTC+1): 23:30 UTC is 00:30 next day in Europe/Madrid.
+        val winterViewModel = CheckinWizardViewModel(
+            repository = FakeDiseaseActivityRepository(),
+            clock = FixedClock(Instant.parse("2026-11-25T23:30:00Z")),
+            timeZone = madridZone,
+        )
+        val expectedWinterLocalDate = LocalDate(2026, 11, 26)
+        assertEquals(expectedWinterLocalDate, winterViewModel.uiState.value.today)
+        assertEquals(expectedWinterLocalDate, winterViewModel.uiState.value.entryDate)
+
+        val winterSelectableDates = PastOrPresentSelectableDates(winterViewModel.uiState.value.today)
+        assertTrue(
+            winterSelectableDates.isSelectableDate(
+                expectedWinterLocalDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
+        assertFalse(
+            winterSelectableDates.isSelectableDate(
+                LocalDate(2026, 11, 27).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
+
+        // Summer (CEST, UTC+2): 23:30 UTC is 01:30 next day in Europe/Madrid.
+        val summerViewModel = CheckinWizardViewModel(
+            repository = FakeDiseaseActivityRepository(),
+            clock = FixedClock(Instant.parse("2026-07-15T23:30:00Z")),
+            timeZone = madridZone,
+        )
+        val expectedSummerLocalDate = LocalDate(2026, 7, 16)
+        assertEquals(expectedSummerLocalDate, summerViewModel.uiState.value.today)
+        assertEquals(expectedSummerLocalDate, summerViewModel.uiState.value.entryDate)
+
+        val summerSelectableDates = PastOrPresentSelectableDates(summerViewModel.uiState.value.today)
+        assertTrue(
+            summerSelectableDates.isSelectableDate(
+                expectedSummerLocalDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
+        assertFalse(
+            summerSelectableDates.isSelectableDate(
+                LocalDate(2026, 7, 17).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
     }
 }
