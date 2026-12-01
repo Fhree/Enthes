@@ -29,6 +29,10 @@ private class FixedClock(private val instant: Instant) : Clock {
     override fun now(): Instant = instant
 }
 
+private class MutableClock(var currentInstant: Instant) : Clock {
+    override fun now(): Instant = currentInstant
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckinWizardViewModelTest {
 
@@ -414,5 +418,63 @@ class CheckinWizardViewModelTest {
 
         viewModel.onEvent(CheckinWizardEvent.OnDismissError)
         assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun onSelectDateRejectsFutureDateAndRefreshesTodayFromClock() = runTest(testDispatcher) {
+        val mutableClock = MutableClock(Instant.parse("2026-11-25T23:55:00Z"))
+        val repository = FakeDiseaseActivityRepository()
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = mutableClock,
+            timeZone = TimeZone.UTC,
+        )
+
+        val tomorrow = LocalDate(2026, 11, 26)
+        viewModel.onEvent(CheckinWizardEvent.OnSelectDate(tomorrow))
+
+        assertEquals(LocalDate(2026, 11, 25), viewModel.uiState.value.entryDate)
+        assertEquals(LocalDate(2026, 11, 25), viewModel.uiState.value.today)
+        assertEquals(CheckinWizardError.FutureDate, viewModel.uiState.value.error)
+
+        // After midnight, the same date becomes today and is allowed.
+        mutableClock.currentInstant = Instant.parse("2026-11-26T00:05:00Z")
+        viewModel.onEvent(CheckinWizardEvent.OnSelectDate(tomorrow))
+
+        assertEquals(tomorrow, viewModel.uiState.value.entryDate)
+        assertEquals(tomorrow, viewModel.uiState.value.today)
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun onSaveDefensivelyRejectsFutureDateReEvaluatedFromClock() = runTest(testDispatcher) {
+        val mutableClock = MutableClock(Instant.parse("2026-11-26T09:00:00Z"))
+        val repository = FakeDiseaseActivityRepository()
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = mutableClock,
+            timeZone = TimeZone.UTC,
+            idGenerator = { "future-guard-id" },
+        )
+        val effects = mutableListOf<CheckinWizardEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+
+        viewModel.onEvent(CheckinWizardEvent.OnSelectPain(5))
+        viewModel.onEvent(CheckinWizardEvent.OnSelectFatigue(5))
+        viewModel.onEvent(CheckinWizardEvent.OnSelectStiffness(15))
+        viewModel.onEvent(CheckinWizardEvent.OnProceedToSummary)
+
+        // Simulate system clock moving backward before save.
+        mutableClock.currentInstant = Instant.parse("2026-11-25T22:00:00Z")
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        advanceUntilIdle()
+
+        assertEquals(LocalDate(2026, 11, 25), viewModel.uiState.value.today)
+        assertEquals(CheckinWizardError.FutureDate, viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertTrue(repository.getAllActivities().first().isEmpty())
+        assertTrue(effects.isEmpty())
     }
 }

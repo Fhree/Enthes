@@ -24,6 +24,7 @@ enum class StiffnessOption(
 
 sealed interface CheckinWizardError {
     data class DuplicateDate(val date: LocalDate) : CheckinWizardError
+    data object FutureDate : CheckinWizardError
     data object SaveFailed : CheckinWizardError
     data object UpdateFailed : CheckinWizardError
     data object LoadFailed : CheckinWizardError

@@ -28,6 +28,7 @@
 
     <!-- Dashboard errors -->
     <string name="error_duplicate_date">A check-in for %1$s already exists.</string>
+    <string name="error_future_date">Future dates are not allowed.</string>
     <string name="error_save_failed">Failed to save check-in. Please try again.</string>
     <string name="error_update_failed">Failed to update check-in. Please try again.</string>
     <string name="error_delete_failed">Failed to delete check-in. Please try again.</string>

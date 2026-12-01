@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
@@ -24,7 +25,7 @@ class CheckinWizardViewModel(
     private val repository: DiseaseActivityRepository,
     private val clock: Clock,
     activityId: String? = null,
-    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
     private val idGenerator: () -> String = ::generateActivityId,
 ) : ViewModel() {
 
@@ -78,9 +79,7 @@ class CheckinWizardViewModel(
                     )
                 }
             }
-            is CheckinWizardEvent.OnSelectDate -> {
-                _uiState.update { it.copy(entryDate = event.date, error = null) }
-            }
+            is CheckinWizardEvent.OnSelectDate -> selectDate(event.date)
             CheckinWizardEvent.OnBack -> navigateBack()
             CheckinWizardEvent.OnSave -> saveCheckin()
             CheckinWizardEvent.OnDismissError -> {
@@ -203,34 +202,65 @@ class CheckinWizardViewModel(
         }
     }
 
+    private fun selectDate(date: LocalDate) {
+        val currentToday = clock.todayIn(timeZone)
+        if (date > currentToday) {
+            _uiState.update {
+                it.copy(
+                    today = currentToday,
+                    error = CheckinWizardError.FutureDate,
+                )
+            }
+        } else {
+            _uiState.update {
+                it.copy(
+                    today = currentToday,
+                    entryDate = date,
+                    error = null,
+                )
+            }
+        }
+    }
+
     private fun saveCheckin() {
         val state = _uiState.value
-        val activity = buildActivityToPersist(state) ?: return
-        if (state.isSaving) return
-
-        _uiState.update { it.copy(isSaving = true, error = null) }
-
-        viewModelScope.launch {
-            val result = if (state.isEditMode) {
-                repository.updateActivity(activity)
-            } else {
-                repository.insertActivity(activity)
+        val currentToday = clock.todayIn(timeZone)
+        val activity = buildActivityToPersist(state)
+        when {
+            state.isSaving || activity == null -> Unit
+            state.entryDate > currentToday -> {
+                _uiState.update {
+                    it.copy(
+                        today = currentToday,
+                        error = CheckinWizardError.FutureDate,
+                    )
+                }
             }
+            else -> {
+                _uiState.update { it.copy(today = currentToday, isSaving = true, error = null) }
+                viewModelScope.launch {
+                    val result = if (state.isEditMode) {
+                        repository.updateActivity(activity)
+                    } else {
+                        repository.insertActivity(activity)
+                    }
 
-            result.onSuccess {
-                _uiState.update { it.copy(isSaving = false) }
-                _effects.send(CheckinWizardEffect.NavigateBack)
-            }.onFailure { failure ->
-                val fallback = if (state.isEditMode) {
-                    CheckinWizardError.UpdateFailed
-                } else {
-                    CheckinWizardError.SaveFailed
+                    result.onSuccess {
+                        _uiState.update { it.copy(isSaving = false) }
+                        _effects.send(CheckinWizardEffect.NavigateBack)
+                    }.onFailure { failure ->
+                        val fallback = if (state.isEditMode) {
+                            CheckinWizardError.UpdateFailed
+                        } else {
+                            CheckinWizardError.SaveFailed
+                        }
+                        val mappedError = when (failure) {
+                            is DuplicateEntryDateException -> CheckinWizardError.DuplicateDate(failure.entryDate)
+                            else -> fallback
+                        }
+                        _uiState.update { it.copy(isSaving = false, error = mappedError) }
+                    }
                 }
-                val mappedError = when (failure) {
-                    is DuplicateEntryDateException -> CheckinWizardError.DuplicateDate(failure.entryDate)
-                    else -> fallback
-                }
-                _uiState.update { it.copy(isSaving = false, error = mappedError) }
             }
         }
     }
