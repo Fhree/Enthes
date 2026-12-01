@@ -177,6 +177,8 @@ class CheckinWizardViewModel(
 
     private fun navigateBack() {
         val state = _uiState.value
+        if (state.isSaving) return
+
         if (state.returnToSummaryOnSelect) {
             _uiState.update {
                 it.copy(
@@ -184,21 +186,20 @@ class CheckinWizardViewModel(
                     returnToSummaryOnSelect = false,
                 )
             }
-            return
-        }
-
-        val previousStep = when (state.currentStep) {
-            CheckinWizardStep.PAIN -> null
-            CheckinWizardStep.FATIGUE -> CheckinWizardStep.PAIN
-            CheckinWizardStep.STIFFNESS -> CheckinWizardStep.FATIGUE
-            CheckinWizardStep.FLARE_AND_ZONES -> CheckinWizardStep.STIFFNESS
-            CheckinWizardStep.SUMMARY -> if (state.isEditMode) null else CheckinWizardStep.FLARE_AND_ZONES
-        }
-
-        if (previousStep == null) {
-            _effects.trySend(CheckinWizardEffect.NavigateBack)
         } else {
-            _uiState.update { it.copy(currentStep = previousStep) }
+            val previousStep = when (state.currentStep) {
+                CheckinWizardStep.PAIN -> null
+                CheckinWizardStep.FATIGUE -> CheckinWizardStep.PAIN
+                CheckinWizardStep.STIFFNESS -> CheckinWizardStep.FATIGUE
+                CheckinWizardStep.FLARE_AND_ZONES -> CheckinWizardStep.STIFFNESS
+                CheckinWizardStep.SUMMARY -> if (state.isEditMode) null else CheckinWizardStep.FLARE_AND_ZONES
+            }
+
+            if (previousStep == null) {
+                _effects.trySend(CheckinWizardEffect.NavigateBack)
+            } else {
+                _uiState.update { it.copy(currentStep = previousStep) }
+            }
         }
     }
 

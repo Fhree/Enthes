@@ -3,7 +3,9 @@ package com.enthes.presentation.checkin
 import com.enthes.data.repository.FakeDiseaseActivityRepository
 import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.PainZone
+import com.enthes.domain.repository.DiseaseActivityRepository
 import com.enthes.presentation.checkin.components.PastOrPresentSelectableDates
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -12,6 +14,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
@@ -33,6 +36,28 @@ private class FixedClock(private val instant: Instant) : Clock {
 
 private class MutableClock(var currentInstant: Instant) : Clock {
     override fun now(): Instant = currentInstant
+}
+
+private class SuspendingSaveRepository(
+    private val delegate: FakeDiseaseActivityRepository = FakeDiseaseActivityRepository(),
+) : DiseaseActivityRepository by delegate {
+    val saveGate = CompletableDeferred<Unit>()
+    var insertCallCount: Int = 0
+        private set
+    var updateCallCount: Int = 0
+        private set
+
+    override suspend fun insertActivity(activity: DiseaseActivity): Result<Unit> {
+        insertCallCount++
+        saveGate.await()
+        return delegate.insertActivity(activity)
+    }
+
+    override suspend fun updateActivity(activity: DiseaseActivity): Result<Unit> {
+        updateCallCount++
+        saveGate.await()
+        return delegate.updateActivity(activity)
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -527,5 +552,95 @@ class CheckinWizardViewModelTest {
                 LocalDate(2026, 7, 17).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
             ),
         )
+    }
+
+    @Test
+    fun duplicateOnSaveAndOnBackAreIgnoredWhileSavingInCreateMode() = runTest(testDispatcher) {
+        val repository = SuspendingSaveRepository()
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = fixedClock,
+            timeZone = TimeZone.UTC,
+            idGenerator = { "single-save-id" },
+        )
+        val effects = mutableListOf<CheckinWizardEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+
+        viewModel.onEvent(CheckinWizardEvent.OnSelectPain(6))
+        viewModel.onEvent(CheckinWizardEvent.OnSelectFatigue(5))
+        viewModel.onEvent(CheckinWizardEvent.OnSelectStiffness(45))
+        viewModel.onEvent(CheckinWizardEvent.OnProceedToSummary)
+
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.insertCallCount)
+
+        // Duplicate save and back navigation while saving must be ignored.
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        viewModel.onEvent(CheckinWizardEvent.OnBack)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isSaving)
+        assertEquals(CheckinWizardStep.SUMMARY, viewModel.uiState.value.currentStep)
+        assertEquals(1, repository.insertCallCount)
+        assertTrue(effects.isEmpty())
+
+        repository.saveGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.insertCallCount)
+        assertEquals(listOf<CheckinWizardEffect>(CheckinWizardEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun onBackAndDuplicateOnSaveAreIgnoredWhileSavingInEditMode() = runTest(testDispatcher) {
+        val original = DiseaseActivity(
+            id = "edit-saving-1",
+            entryDate = LocalDate(2026, 11, 20),
+            morningStiffnessMinutes = 30,
+            globalPainLevel = 4,
+            fatigueLevel = 5,
+            hasActiveFlare = false,
+            createdAt = 1710000000000L,
+        )
+        val repository = SuspendingSaveRepository(FakeDiseaseActivityRepository(listOf(original)))
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = fixedClock,
+            activityId = original.id,
+            timeZone = TimeZone.UTC,
+        )
+        val effects = mutableListOf<CheckinWizardEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+
+        advanceUntilIdle()
+
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.updateCallCount)
+
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        viewModel.onEvent(CheckinWizardEvent.OnBack)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.updateCallCount)
+        assertTrue(effects.isEmpty())
+
+        repository.saveGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.updateCallCount)
+        assertEquals(listOf<CheckinWizardEffect>(CheckinWizardEffect.NavigateBack), effects)
     }
 }
