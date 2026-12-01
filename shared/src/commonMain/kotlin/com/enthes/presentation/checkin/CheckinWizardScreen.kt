@@ -67,7 +67,7 @@ fun CheckinWizardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    PlatformBackHandler {
+    PlatformBackHandler(enabled = uiState.isSaving || uiState.shouldInterceptBack) {
         viewModel.onEvent(CheckinWizardEvent.OnBack)
     }
 

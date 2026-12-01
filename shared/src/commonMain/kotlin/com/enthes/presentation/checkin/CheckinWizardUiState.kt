@@ -51,4 +51,14 @@ data class CheckinWizardUiState(
             globalPainLevel != null &&
             fatigueLevel != null &&
             morningStiffnessMinutes != null
+
+    val shouldInterceptBack: Boolean
+        get() = returnToSummaryOnSelect || when (currentStep) {
+            CheckinWizardStep.PAIN -> false
+            CheckinWizardStep.FATIGUE,
+            CheckinWizardStep.STIFFNESS,
+            CheckinWizardStep.FLARE_AND_ZONES,
+            -> true
+            CheckinWizardStep.SUMMARY -> !isEditMode
+        }
 }

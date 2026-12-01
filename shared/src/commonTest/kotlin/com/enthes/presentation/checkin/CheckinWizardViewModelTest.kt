@@ -643,4 +643,34 @@ class CheckinWizardViewModelTest {
         assertEquals(1, repository.updateCallCount)
         assertEquals(listOf<CheckinWizardEffect>(CheckinWizardEffect.NavigateBack), effects)
     }
+
+    @Test
+    fun shouldInterceptBackIsFalseOnlyOnRootExitSteps() {
+        val base = CheckinWizardUiState(today = fixedDate)
+
+        // Create mode: PAIN is the root exit step; steps 2..5 intercept back.
+        assertFalse(base.copy(currentStep = CheckinWizardStep.PAIN).shouldInterceptBack)
+        assertTrue(base.copy(currentStep = CheckinWizardStep.FATIGUE).shouldInterceptBack)
+        assertTrue(base.copy(currentStep = CheckinWizardStep.STIFFNESS).shouldInterceptBack)
+        assertTrue(base.copy(currentStep = CheckinWizardStep.FLARE_AND_ZONES).shouldInterceptBack)
+        assertTrue(base.copy(currentStep = CheckinWizardStep.SUMMARY).shouldInterceptBack)
+
+        // Jumping from summary to PAIN must still intercept back to return to SUMMARY.
+        assertTrue(
+            base.copy(
+                currentStep = CheckinWizardStep.PAIN,
+                returnToSummaryOnSelect = true,
+            ).shouldInterceptBack,
+        )
+
+        // Edit mode: SUMMARY is the root exit step; jumped steps intercept back.
+        val editBase = base.copy(isEditMode = true, currentStep = CheckinWizardStep.SUMMARY)
+        assertFalse(editBase.shouldInterceptBack)
+        assertTrue(
+            editBase.copy(
+                currentStep = CheckinWizardStep.PAIN,
+                returnToSummaryOnSelect = true,
+            ).shouldInterceptBack,
+        )
+    }
 }
