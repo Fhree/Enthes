@@ -31,6 +31,7 @@ import com.enthes.presentation.navigation.PlatformBackHandler
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.cd_navigate_back
 import enthes.shared.generated.resources.error_duplicate_date
+import enthes.shared.generated.resources.error_future_date
 import enthes.shared.generated.resources.error_load_failed
 import enthes.shared.generated.resources.error_save_failed
 import enthes.shared.generated.resources.error_update_failed
@@ -66,7 +67,7 @@ fun CheckinWizardScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    PlatformBackHandler {
+    PlatformBackHandler(enabled = uiState.isSaving || uiState.shouldInterceptBack) {
         viewModel.onEvent(CheckinWizardEvent.OnBack)
     }
 
@@ -260,6 +261,7 @@ private fun CheckinWizardUiState.stepTitle(): String = when (currentStep) {
 @Composable
 private fun CheckinWizardError.toDisplayMessage(): String = when (this) {
     is CheckinWizardError.DuplicateDate -> stringResource(Res.string.error_duplicate_date, date.toString())
+    CheckinWizardError.FutureDate -> stringResource(Res.string.error_future_date)
     CheckinWizardError.SaveFailed -> stringResource(Res.string.error_save_failed)
     CheckinWizardError.UpdateFailed -> stringResource(Res.string.error_update_failed)
     CheckinWizardError.LoadFailed -> stringResource(Res.string.error_load_failed)

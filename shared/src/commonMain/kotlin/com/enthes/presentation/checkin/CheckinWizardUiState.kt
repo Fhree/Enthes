@@ -24,6 +24,7 @@ enum class StiffnessOption(
 
 sealed interface CheckinWizardError {
     data class DuplicateDate(val date: LocalDate) : CheckinWizardError
+    data object FutureDate : CheckinWizardError
     data object SaveFailed : CheckinWizardError
     data object UpdateFailed : CheckinWizardError
     data object LoadFailed : CheckinWizardError
@@ -50,4 +51,14 @@ data class CheckinWizardUiState(
             globalPainLevel != null &&
             fatigueLevel != null &&
             morningStiffnessMinutes != null
+
+    val shouldInterceptBack: Boolean
+        get() = returnToSummaryOnSelect || when (currentStep) {
+            CheckinWizardStep.PAIN -> false
+            CheckinWizardStep.FATIGUE,
+            CheckinWizardStep.STIFFNESS,
+            CheckinWizardStep.FLARE_AND_ZONES,
+            -> true
+            CheckinWizardStep.SUMMARY -> !isEditMode
+        }
 }

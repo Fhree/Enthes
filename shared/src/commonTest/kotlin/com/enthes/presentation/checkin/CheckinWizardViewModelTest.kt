@@ -3,6 +3,9 @@ package com.enthes.presentation.checkin
 import com.enthes.data.repository.FakeDiseaseActivityRepository
 import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.PainZone
+import com.enthes.domain.repository.DiseaseActivityRepository
+import com.enthes.presentation.checkin.components.PastOrPresentSelectableDates
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -11,10 +14,12 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -27,6 +32,32 @@ import kotlin.time.Instant
 
 private class FixedClock(private val instant: Instant) : Clock {
     override fun now(): Instant = instant
+}
+
+private class MutableClock(var currentInstant: Instant) : Clock {
+    override fun now(): Instant = currentInstant
+}
+
+private class SuspendingSaveRepository(
+    private val delegate: FakeDiseaseActivityRepository = FakeDiseaseActivityRepository(),
+) : DiseaseActivityRepository by delegate {
+    val saveGate = CompletableDeferred<Unit>()
+    var insertCallCount: Int = 0
+        private set
+    var updateCallCount: Int = 0
+        private set
+
+    override suspend fun insertActivity(activity: DiseaseActivity): Result<Unit> {
+        insertCallCount++
+        saveGate.await()
+        return delegate.insertActivity(activity)
+    }
+
+    override suspend fun updateActivity(activity: DiseaseActivity): Result<Unit> {
+        updateCallCount++
+        saveGate.await()
+        return delegate.updateActivity(activity)
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -414,5 +445,232 @@ class CheckinWizardViewModelTest {
 
         viewModel.onEvent(CheckinWizardEvent.OnDismissError)
         assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun onSelectDateRejectsFutureDateAndRefreshesTodayFromClock() = runTest(testDispatcher) {
+        val mutableClock = MutableClock(Instant.parse("2026-11-25T23:55:00Z"))
+        val repository = FakeDiseaseActivityRepository()
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = mutableClock,
+            timeZone = TimeZone.UTC,
+        )
+
+        val tomorrow = LocalDate(2026, 11, 26)
+        viewModel.onEvent(CheckinWizardEvent.OnSelectDate(tomorrow))
+
+        assertEquals(LocalDate(2026, 11, 25), viewModel.uiState.value.entryDate)
+        assertEquals(LocalDate(2026, 11, 25), viewModel.uiState.value.today)
+        assertEquals(CheckinWizardError.FutureDate, viewModel.uiState.value.error)
+
+        // After midnight, the same date becomes today and is allowed.
+        mutableClock.currentInstant = Instant.parse("2026-11-26T00:05:00Z")
+        viewModel.onEvent(CheckinWizardEvent.OnSelectDate(tomorrow))
+
+        assertEquals(tomorrow, viewModel.uiState.value.entryDate)
+        assertEquals(tomorrow, viewModel.uiState.value.today)
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun onSaveDefensivelyRejectsFutureDateReEvaluatedFromClock() = runTest(testDispatcher) {
+        val mutableClock = MutableClock(Instant.parse("2026-11-26T09:00:00Z"))
+        val repository = FakeDiseaseActivityRepository()
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = mutableClock,
+            timeZone = TimeZone.UTC,
+            idGenerator = { "future-guard-id" },
+        )
+        val effects = mutableListOf<CheckinWizardEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+
+        viewModel.onEvent(CheckinWizardEvent.OnSelectPain(5))
+        viewModel.onEvent(CheckinWizardEvent.OnSelectFatigue(5))
+        viewModel.onEvent(CheckinWizardEvent.OnSelectStiffness(15))
+        viewModel.onEvent(CheckinWizardEvent.OnProceedToSummary)
+
+        // Simulate system clock moving backward before save.
+        mutableClock.currentInstant = Instant.parse("2026-11-25T22:00:00Z")
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        advanceUntilIdle()
+
+        assertEquals(LocalDate(2026, 11, 25), viewModel.uiState.value.today)
+        assertEquals(CheckinWizardError.FutureDate, viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertTrue(repository.getAllActivities().first().isEmpty())
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun utcBoundary2330InEuropeMadridResolvesToLocalNextDayAndIsSelectable() = runTest(testDispatcher) {
+        val madridZone = TimeZone.of("Europe/Madrid")
+
+        // Winter (CET, UTC+1): 23:30 UTC is 00:30 next day in Europe/Madrid.
+        val winterViewModel = CheckinWizardViewModel(
+            repository = FakeDiseaseActivityRepository(),
+            clock = FixedClock(Instant.parse("2026-11-25T23:30:00Z")),
+            timeZone = madridZone,
+        )
+        val expectedWinterLocalDate = LocalDate(2026, 11, 26)
+        assertEquals(expectedWinterLocalDate, winterViewModel.uiState.value.today)
+        assertEquals(expectedWinterLocalDate, winterViewModel.uiState.value.entryDate)
+
+        val winterSelectableDates = PastOrPresentSelectableDates(winterViewModel.uiState.value.today)
+        assertTrue(
+            winterSelectableDates.isSelectableDate(
+                expectedWinterLocalDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
+        assertFalse(
+            winterSelectableDates.isSelectableDate(
+                LocalDate(2026, 11, 27).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
+
+        // Summer (CEST, UTC+2): 23:30 UTC is 01:30 next day in Europe/Madrid.
+        val summerViewModel = CheckinWizardViewModel(
+            repository = FakeDiseaseActivityRepository(),
+            clock = FixedClock(Instant.parse("2026-07-15T23:30:00Z")),
+            timeZone = madridZone,
+        )
+        val expectedSummerLocalDate = LocalDate(2026, 7, 16)
+        assertEquals(expectedSummerLocalDate, summerViewModel.uiState.value.today)
+        assertEquals(expectedSummerLocalDate, summerViewModel.uiState.value.entryDate)
+
+        val summerSelectableDates = PastOrPresentSelectableDates(summerViewModel.uiState.value.today)
+        assertTrue(
+            summerSelectableDates.isSelectableDate(
+                expectedSummerLocalDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
+        assertFalse(
+            summerSelectableDates.isSelectableDate(
+                LocalDate(2026, 7, 17).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(),
+            ),
+        )
+    }
+
+    @Test
+    fun duplicateOnSaveAndOnBackAreIgnoredWhileSavingInCreateMode() = runTest(testDispatcher) {
+        val repository = SuspendingSaveRepository()
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = fixedClock,
+            timeZone = TimeZone.UTC,
+            idGenerator = { "single-save-id" },
+        )
+        val effects = mutableListOf<CheckinWizardEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+
+        viewModel.onEvent(CheckinWizardEvent.OnSelectPain(6))
+        viewModel.onEvent(CheckinWizardEvent.OnSelectFatigue(5))
+        viewModel.onEvent(CheckinWizardEvent.OnSelectStiffness(45))
+        viewModel.onEvent(CheckinWizardEvent.OnProceedToSummary)
+
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.insertCallCount)
+
+        // Duplicate save and back navigation while saving must be ignored.
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        viewModel.onEvent(CheckinWizardEvent.OnBack)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isSaving)
+        assertEquals(CheckinWizardStep.SUMMARY, viewModel.uiState.value.currentStep)
+        assertEquals(1, repository.insertCallCount)
+        assertTrue(effects.isEmpty())
+
+        repository.saveGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.insertCallCount)
+        assertEquals(listOf<CheckinWizardEffect>(CheckinWizardEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun onBackAndDuplicateOnSaveAreIgnoredWhileSavingInEditMode() = runTest(testDispatcher) {
+        val original = DiseaseActivity(
+            id = "edit-saving-1",
+            entryDate = LocalDate(2026, 11, 20),
+            morningStiffnessMinutes = 30,
+            globalPainLevel = 4,
+            fatigueLevel = 5,
+            hasActiveFlare = false,
+            createdAt = 1710000000000L,
+        )
+        val repository = SuspendingSaveRepository(FakeDiseaseActivityRepository(listOf(original)))
+        val viewModel = CheckinWizardViewModel(
+            repository = repository,
+            clock = fixedClock,
+            activityId = original.id,
+            timeZone = TimeZone.UTC,
+        )
+        val effects = mutableListOf<CheckinWizardEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+
+        advanceUntilIdle()
+
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.updateCallCount)
+
+        viewModel.onEvent(CheckinWizardEvent.OnSave)
+        viewModel.onEvent(CheckinWizardEvent.OnBack)
+        runCurrent()
+
+        assertTrue(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.updateCallCount)
+        assertTrue(effects.isEmpty())
+
+        repository.saveGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isSaving)
+        assertEquals(1, repository.updateCallCount)
+        assertEquals(listOf<CheckinWizardEffect>(CheckinWizardEffect.NavigateBack), effects)
+    }
+
+    @Test
+    fun shouldInterceptBackIsFalseOnlyOnRootExitSteps() {
+        val base = CheckinWizardUiState(today = fixedDate)
+
+        // Create mode: PAIN is the root exit step; steps 2..5 intercept back.
+        assertFalse(base.copy(currentStep = CheckinWizardStep.PAIN).shouldInterceptBack)
+        assertTrue(base.copy(currentStep = CheckinWizardStep.FATIGUE).shouldInterceptBack)
+        assertTrue(base.copy(currentStep = CheckinWizardStep.STIFFNESS).shouldInterceptBack)
+        assertTrue(base.copy(currentStep = CheckinWizardStep.FLARE_AND_ZONES).shouldInterceptBack)
+        assertTrue(base.copy(currentStep = CheckinWizardStep.SUMMARY).shouldInterceptBack)
+
+        // Jumping from summary to PAIN must still intercept back to return to SUMMARY.
+        assertTrue(
+            base.copy(
+                currentStep = CheckinWizardStep.PAIN,
+                returnToSummaryOnSelect = true,
+            ).shouldInterceptBack,
+        )
+
+        // Edit mode: SUMMARY is the root exit step; jumped steps intercept back.
+        val editBase = base.copy(isEditMode = true, currentStep = CheckinWizardStep.SUMMARY)
+        assertFalse(editBase.shouldInterceptBack)
+        assertTrue(
+            editBase.copy(
+                currentStep = CheckinWizardStep.PAIN,
+                returnToSummaryOnSelect = true,
+            ).shouldInterceptBack,
+        )
     }
 }
