@@ -20,6 +20,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,6 +84,7 @@ fun CheckinSummaryStep(
     if (showDatePicker) {
         CheckinDatePickerDialog(
             initialDate = state.entryDate,
+            today = state.today,
             onDismiss = { showDatePicker = false },
             onConfirmDate = { date ->
                 showDatePicker = false
@@ -376,17 +378,37 @@ private fun SummaryFieldCard(
     }
 }
 
+internal class PastOrPresentSelectableDates(
+    private val today: LocalDate,
+) : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+        val candidateDate = Instant.fromEpochMilliseconds(utcTimeMillis)
+            .toLocalDateTime(TimeZone.UTC)
+            .date
+        return candidateDate <= today
+    }
+
+    override fun isSelectableYear(year: Int): Boolean = year <= today.year
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CheckinDatePickerDialog(
     initialDate: LocalDate,
+    today: LocalDate,
     onDismiss: () -> Unit,
     onConfirmDate: (LocalDate) -> Unit,
 ) {
     val initialMillis = remember(initialDate) {
         initialDate.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
     }
-    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+    val selectableDates = remember(today) {
+        PastOrPresentSelectableDates(today)
+    }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initialMillis,
+        selectableDates = selectableDates,
+    )
 
     DatePickerDialog(
         onDismissRequest = onDismiss,
