@@ -27,6 +27,7 @@ import com.enthes.presentation.checkin.components.CheckinSummaryStep
 import com.enthes.presentation.checkin.components.EvaThermometerSelector
 import com.enthes.presentation.checkin.components.FlareAndZonesStep
 import com.enthes.presentation.checkin.components.StiffnessRangeSelector
+import com.enthes.presentation.navigation.PlatformBackHandler
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.cd_navigate_back
 import enthes.shared.generated.resources.error_duplicate_date
@@ -64,6 +65,10 @@ fun CheckinWizardScreen(
     ) { parametersOf(activityId) },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    PlatformBackHandler {
+        viewModel.onEvent(CheckinWizardEvent.OnBack)
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
