@@ -8,11 +8,11 @@ import kotlin.test.assertNull
 class EnthesRoutesTest {
 
     @Test
-    fun dashboardRouteSerializesAndDeserializes() {
-        val encoded = Json.encodeToString(DashboardRoute)
-        val decoded = Json.decodeFromString<DashboardRoute>(encoded)
+    fun historyRouteSerializesAndDeserializes() {
+        val encoded = Json.encodeToString(HistoryRoute)
+        val decoded = Json.decodeFromString<HistoryRoute>(encoded)
 
-        assertEquals(DashboardRoute, decoded)
+        assertEquals(HistoryRoute, decoded)
     }
 
     @Test
