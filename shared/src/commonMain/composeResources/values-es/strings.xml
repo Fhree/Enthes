@@ -81,4 +81,16 @@
     <string name="action_confirm">Confirmar</string>
     <string name="summary_pain_zones_none">Ninguna</string>
     <string name="summary_tap_to_edit">Toca para editar</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_tab_today">Hoy</string>
+    <string name="nav_tab_history">Historial</string>
+    <string name="nav_tab_reports">Informes</string>
+    <string name="nav_tab_settings">Ajustes</string>
+
+    <!-- Tab placeholders -->
+    <string name="placeholder_coming_soon">Próximamente</string>
+    <string name="placeholder_today_subtitle">Tu resumen diario de salud y el acceso rápido al registro aparecerán aquí.</string>
+    <string name="placeholder_reports_subtitle">Las tendencias de actividad y los informes clínicos aparecerán aquí.</string>
+    <string name="placeholder_settings_subtitle">Las preferencias de la aplicación y opciones de datos aparecerán aquí.</string>
 </resources>
