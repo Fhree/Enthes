@@ -56,6 +56,39 @@ class EvaSeverityPaletteTest {
         }
     }
 
+    @Test
+    fun lightAndDarkPalettesHaveDistinctVibrantContainers() {
+        assertEquals(
+            expected = EVA_LEVEL_COUNT,
+            actual = LightEvaSeverityPalette.levels.map { it.container }.distinct().size,
+            message = "Light EVA palette containers must all be distinct",
+        )
+        assertEquals(
+            expected = EVA_LEVEL_COUNT,
+            actual = DarkEvaSeverityPalette.levels.map { it.container }.distinct().size,
+            message = "Dark EVA palette containers must all be distinct",
+        )
+
+        for (level in MIN_EVA_LEVEL..MAX_EVA_LEVEL) {
+            val lightSat = hsvSaturation(LightEvaSeverityPalette.colorFor(level).container)
+            assertTrue(
+                actual = lightSat >= 0.50,
+                message = "Light EVA level $level HSV saturation was $lightSat (expected >= 0.50)",
+            )
+            val darkSat = hsvSaturation(DarkEvaSeverityPalette.colorFor(level).container)
+            assertTrue(
+                actual = darkSat >= 0.70,
+                message = "Dark EVA level $level HSV saturation was $darkSat (expected >= 0.70)",
+            )
+        }
+    }
+
+    private fun hsvSaturation(color: Color): Double {
+        val maxChannel = max(color.red.toDouble(), max(color.green.toDouble(), color.blue.toDouble()))
+        val minChannel = min(color.red.toDouble(), min(color.green.toDouble(), color.blue.toDouble()))
+        return if (maxChannel == 0.0) 0.0 else (maxChannel - minChannel) / maxChannel
+    }
+
     private fun contrastRatio(first: Color, second: Color): Double {
         val l1 = first.luminance().toDouble()
         val l2 = second.luminance().toDouble()
