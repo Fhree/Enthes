@@ -1,13 +1,24 @@
 package com.enthes.di
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import app.cash.sqldelight.db.SqlDriver
+import com.enthes.data.preferences.createTestPreferencesDataStore
 import com.enthes.database.createInMemorySqlDriver
+import com.enthes.domain.model.AppLanguage
 import com.enthes.domain.model.DiseaseActivity
+import com.enthes.domain.model.ReminderConfig
+import com.enthes.domain.model.ThemeMode
+import com.enthes.domain.model.UserPreferences
 import com.enthes.domain.repository.DiseaseActivityRepository
+import com.enthes.domain.repository.UserPreferencesRepository
 import com.enthes.presentation.checkin.CheckinWizardViewModel
 import com.enthes.presentation.dashboard.DashboardViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -33,17 +44,22 @@ import kotlin.time.Clock
 class KoinModuleTest : KoinTest {
 
     private lateinit var sqlDriver: SqlDriver
+    private lateinit var preferencesScope: CoroutineScope
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
         sqlDriver = createInMemorySqlDriver()
+        preferencesScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         startKoin {
             modules(
                 dataModule,
                 presentationModule,
                 module {
                     single<SqlDriver> { sqlDriver }
+                    single<DataStore<Preferences>> {
+                        createTestPreferencesDataStore(preferencesScope)
+                    }
                 },
             )
         }
@@ -52,6 +68,7 @@ class KoinModuleTest : KoinTest {
     @AfterTest
     fun tearDown() {
         stopKoin()
+        preferencesScope.cancel()
         sqlDriver.close()
         Dispatchers.resetMain()
     }
@@ -77,6 +94,27 @@ class KoinModuleTest : KoinTest {
         val activities = repository.getAllActivities().first()
         assertEquals(1, activities.size)
         assertEquals(activity, activities[0])
+    }
+
+    @Test
+    fun testKoinResolvesUserPreferencesRepository() = runBlocking {
+        val repository = get<UserPreferencesRepository>()
+        assertNotNull(repository)
+        assertEquals(UserPreferences(), repository.preferences.first())
+
+        val reminder = ReminderConfig(enabled = true, hour = 9, minute = 15)
+        repository.setThemeMode(ThemeMode.DARK)
+        repository.setLanguage(AppLanguage.SPANISH)
+        repository.setReminder(reminder)
+
+        assertEquals(
+            UserPreferences(
+                themeMode = ThemeMode.DARK,
+                language = AppLanguage.SPANISH,
+                reminder = reminder,
+            ),
+            repository.preferences.first(),
+        )
     }
 
     @Test
