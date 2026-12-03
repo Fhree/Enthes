@@ -69,6 +69,7 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.koin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.okio.fakefilesystem)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.sqldelight.sqlite)
