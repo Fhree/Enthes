@@ -107,14 +107,32 @@ private fun EvaLevelBar(
 
 @Preview
 @Composable
-private fun EvaThermometerSelectorPreview() {
-    EnthesTheme {
-        EvaThermometerSelector(
-            lowAnchorLabel = "No pain",
-            midAnchorLabel = "Moderate pain",
-            highAnchorLabel = "Unbearable pain",
-            selectedLevel = 4,
-            onSelectLevel = {},
-        )
+private fun EvaThermometerSelectorLightPreview() {
+    EnthesTheme(darkTheme = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            EvaThermometerSelector(
+                lowAnchorLabel = "No pain",
+                midAnchorLabel = "Moderate pain",
+                highAnchorLabel = "Unbearable pain",
+                selectedLevel = 4,
+                onSelectLevel = {},
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun EvaThermometerSelectorDarkPreview() {
+    EnthesTheme(darkTheme = true) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            EvaThermometerSelector(
+                lowAnchorLabel = "No pain",
+                midAnchorLabel = "Moderate pain",
+                highAnchorLabel = "Unbearable pain",
+                selectedLevel = 4,
+                onSelectLevel = {},
+            )
+        }
     }
 }

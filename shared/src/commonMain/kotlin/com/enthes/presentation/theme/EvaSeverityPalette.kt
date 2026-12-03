@@ -32,33 +32,33 @@ data class EvaSeverityPalette(
 
 val LightEvaSeverityPalette = EvaSeverityPalette(
     levels = listOf(
-        EvaSeverityColor(container = Color(0xFFE4F2E7), onContainer = Color(0xFF1A3D24)), // 0
-        EvaSeverityColor(container = Color(0xFFEAF3E2), onContainer = Color(0xFF233E1B)), // 1
-        EvaSeverityColor(container = Color(0xFFF0F4DE), onContainer = Color(0xFF2D3E16)), // 2
-        EvaSeverityColor(container = Color(0xFFF5F3DA), onContainer = Color(0xFF393A12)), // 3
-        EvaSeverityColor(container = Color(0xFFF9F1D6), onContainer = Color(0xFF42360F)), // 4
-        EvaSeverityColor(container = Color(0xFFFBEED3), onContainer = Color(0xFF4B320D)), // 5
-        EvaSeverityColor(container = Color(0xFFFCE9D1), onContainer = Color(0xFF522D0E)), // 6
-        EvaSeverityColor(container = Color(0xFFFCE4D2), onContainer = Color(0xFF592813)), // 7
-        EvaSeverityColor(container = Color(0xFFFBDED4), onContainer = Color(0xFF5E2218)), // 8
-        EvaSeverityColor(container = Color(0xFFF9D9D7), onContainer = Color(0xFF621D1D)), // 9
-        EvaSeverityColor(container = Color(0xFFF7D4D6), onContainer = Color(0xFF651920)), // 10
+        EvaSeverityColor(container = Color(0xFF52DC82), onContainer = Color(0xFF052B12)), // 0
+        EvaSeverityColor(container = Color(0xFF7BE268), onContainer = Color(0xFF102E09)), // 1
+        EvaSeverityColor(container = Color(0xFFA8E656), onContainer = Color(0xFF1C3005)), // 2
+        EvaSeverityColor(container = Color(0xFFD2E64E), onContainer = Color(0xFF282E03)), // 3
+        EvaSeverityColor(container = Color(0xFFF5DD4B), onContainer = Color(0xFF332800)), // 4
+        EvaSeverityColor(container = Color(0xFFFFC542), onContainer = Color(0xFF382000)), // 5
+        EvaSeverityColor(container = Color(0xFFFFAA4A), onContainer = Color(0xFF3A1A00)), // 6
+        EvaSeverityColor(container = Color(0xFFFF9352), onContainer = Color(0xFF381200)), // 7
+        EvaSeverityColor(container = Color(0xFFFF825E), onContainer = Color(0xFF290701)), // 8
+        EvaSeverityColor(container = Color(0xFFFF796C), onContainer = Color(0xFF290302)), // 9
+        EvaSeverityColor(container = Color(0xFFFF7378), onContainer = Color(0xFF260105)), // 10
     ),
 )
 
 val DarkEvaSeverityPalette = EvaSeverityPalette(
     levels = listOf(
-        EvaSeverityColor(container = Color(0xFF1F3626), onContainer = Color(0xFFCDE9D3)), // 0
-        EvaSeverityColor(container = Color(0xFF243722), onContainer = Color(0xFFD5EAC8)), // 1
-        EvaSeverityColor(container = Color(0xFF2C381F), onContainer = Color(0xFFDEEBC0)), // 2
-        EvaSeverityColor(container = Color(0xFF34381E), onContainer = Color(0xFFE8E9BC)), // 3
-        EvaSeverityColor(container = Color(0xFF3B361D), onContainer = Color(0xFFF1E6BA)), // 4
-        EvaSeverityColor(container = Color(0xFF41331D), onContainer = Color(0xFFF7E0BA)), // 5
-        EvaSeverityColor(container = Color(0xFF462F1E), onContainer = Color(0xFFFAD8BD)), // 6
-        EvaSeverityColor(container = Color(0xFF492B20), onContainer = Color(0xFFFBD0C2)), // 7
-        EvaSeverityColor(container = Color(0xFF4B2622), onContainer = Color(0xFFFBC8C6)), // 8
-        EvaSeverityColor(container = Color(0xFF4C2224), onContainer = Color(0xFFFAC0C4)), // 9
-        EvaSeverityColor(container = Color(0xFF4D1F25), onContainer = Color(0xFFF9B9C0)), // 10
+        EvaSeverityColor(container = Color(0xFF0A5C2C), onContainer = Color(0xFFE8FFF0)), // 0
+        EvaSeverityColor(container = Color(0xFF1F5D17), onContainer = Color(0xFFEDFFE8)), // 1
+        EvaSeverityColor(container = Color(0xFF3A5B0D), onContainer = Color(0xFFF4FFE2)), // 2
+        EvaSeverityColor(container = Color(0xFF545408), onContainer = Color(0xFFFCFFDE)), // 3
+        EvaSeverityColor(container = Color(0xFF644E05), onContainer = Color(0xFFFFF8DC)), // 4
+        EvaSeverityColor(container = Color(0xFF744704), onContainer = Color(0xFFFFF7E6)), // 5
+        EvaSeverityColor(container = Color(0xFF853C06), onContainer = Color(0xFFFFF3EA)), // 6
+        EvaSeverityColor(container = Color(0xFF902B0B), onContainer = Color(0xFFFFF1EB)), // 7
+        EvaSeverityColor(container = Color(0xFF991E11), onContainer = Color(0xFFFFEFEE)), // 8
+        EvaSeverityColor(container = Color(0xFF9E141B), onContainer = Color(0xFFFFF0F1)), // 9
+        EvaSeverityColor(container = Color(0xFFA10E24), onContainer = Color(0xFFFFF0F3)), // 10
     ),
 )
 
