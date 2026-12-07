@@ -18,14 +18,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.ic_nav_reports
-import enthes.shared.generated.resources.ic_nav_settings
 import enthes.shared.generated.resources.ic_nav_today
 import enthes.shared.generated.resources.nav_tab_reports
-import enthes.shared.generated.resources.nav_tab_settings
 import enthes.shared.generated.resources.nav_tab_today
 import enthes.shared.generated.resources.placeholder_coming_soon
 import enthes.shared.generated.resources.placeholder_reports_subtitle
-import enthes.shared.generated.resources.placeholder_settings_subtitle
 import enthes.shared.generated.resources.placeholder_today_subtitle
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -48,16 +45,6 @@ fun ReportsPlaceholderScreen(modifier: Modifier = Modifier) {
         titleRes = Res.string.nav_tab_reports,
         subtitleRes = Res.string.placeholder_reports_subtitle,
         iconRes = Res.drawable.ic_nav_reports,
-        modifier = modifier,
-    )
-}
-
-@Composable
-fun SettingsPlaceholderScreen(modifier: Modifier = Modifier) {
-    TabPlaceholderScreen(
-        titleRes = Res.string.nav_tab_settings,
-        subtitleRes = Res.string.placeholder_settings_subtitle,
-        iconRes = Res.drawable.ic_nav_settings,
         modifier = modifier,
     )
 }

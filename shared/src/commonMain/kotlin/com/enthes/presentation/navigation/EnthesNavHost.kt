@@ -9,6 +9,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.enthes.presentation.checkin.CheckinWizardScreen
 import com.enthes.presentation.history.HistoryScreen
+import com.enthes.presentation.settings.SettingsScreen
 
 @Composable
 fun EnthesNavHost(
@@ -35,7 +36,7 @@ fun EnthesNavHost(
             ReportsPlaceholderScreen()
         }
         composable<SettingsRoute> {
-            SettingsPlaceholderScreen()
+            SettingsScreen()
         }
         composable<CheckinWizardRoute> { backStackEntry ->
             val (activityId) = backStackEntry.toRoute<CheckinWizardRoute>()
