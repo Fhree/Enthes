@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import app.cash.sqldelight.db.SqlDriver
 import com.enthes.data.preferences.createTestPreferencesDataStore
 import com.enthes.database.createInMemorySqlDriver
+import com.enthes.domain.backup.ExportBackupJsonUseCase
+import com.enthes.domain.backup.ImportBackupJsonUseCase
 import com.enthes.domain.model.AppLanguage
 import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.ReminderConfig
@@ -55,6 +57,7 @@ class KoinModuleTest : KoinTest {
         startKoin {
             modules(
                 dataModule,
+                domainModule,
                 presentationModule,
                 module {
                     single<SqlDriver> { sqlDriver }
@@ -139,8 +142,13 @@ class KoinModuleTest : KoinTest {
     }
 
     @Test
-    fun testKoinResolvesSettingsViewModel() {
+    fun testKoinResolvesSettingsViewModelAndBackupUseCases() {
+        val exportUseCase = get<ExportBackupJsonUseCase>()
+        val importUseCase = get<ImportBackupJsonUseCase>()
         val viewModel = get<SettingsViewModel>()
+
+        assertNotNull(exportUseCase)
+        assertNotNull(importUseCase)
         assertNotNull(viewModel)
     }
 }
