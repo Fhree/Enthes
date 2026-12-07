@@ -92,5 +92,16 @@
     <string name="placeholder_coming_soon">Próximamente</string>
     <string name="placeholder_today_subtitle">Tu resumen diario de salud y el acceso rápido al registro aparecerán aquí.</string>
     <string name="placeholder_reports_subtitle">Las tendencias de actividad y los informes clínicos aparecerán aquí.</string>
-    <string name="placeholder_settings_subtitle">Las preferencias de la aplicación y opciones de datos aparecerán aquí.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_section_appearance">Apariencia</string>
+    <string name="settings_theme_title">Tema</string>
+    <string name="settings_theme_subtitle">Elige cómo se ve Enthes en tu dispositivo.</string>
+    <string name="settings_theme_system">Sistema</string>
+    <string name="settings_theme_system_description">Sigue el tema de tu dispositivo</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_light_description">Usar siempre el tema claro</string>
+    <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_theme_dark_description">Usar siempre el tema oscuro</string>
 </resources>

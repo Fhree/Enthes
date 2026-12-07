@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import com.enthes.domain.model.ThemeMode
 
 val EnthesLightColorScheme = lightColorScheme(
     primary = PrimaryLight,
@@ -73,6 +74,12 @@ object EnthesTheme {
         @Composable
         @ReadOnlyComposable
         get() = LocalEvaSeverityPalette.current
+}
+
+fun ThemeMode.isDarkTheme(systemInDarkTheme: Boolean): Boolean = when (this) {
+    ThemeMode.SYSTEM -> systemInDarkTheme
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
 }
 
 @Composable

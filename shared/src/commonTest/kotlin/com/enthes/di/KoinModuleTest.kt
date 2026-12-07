@@ -14,6 +14,7 @@ import com.enthes.domain.repository.DiseaseActivityRepository
 import com.enthes.domain.repository.UserPreferencesRepository
 import com.enthes.presentation.checkin.CheckinWizardViewModel
 import com.enthes.presentation.dashboard.DashboardViewModel
+import com.enthes.presentation.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -135,5 +136,11 @@ class KoinModuleTest : KoinTest {
         val editViewModel = get<CheckinWizardViewModel> { parametersOf("di-test-1") }
         assertNotNull(editViewModel)
         assertTrue(editViewModel.uiState.value.isEditMode)
+    }
+
+    @Test
+    fun testKoinResolvesSettingsViewModel() {
+        val viewModel = get<SettingsViewModel>()
+        assertNotNull(viewModel)
     }
 }
