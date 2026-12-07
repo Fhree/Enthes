@@ -9,7 +9,13 @@ import org.koin.dsl.module
 
 val presentationModule = module {
     viewModelOf(::DashboardViewModel)
-    viewModelOf(::SettingsViewModel)
+    viewModel {
+        SettingsViewModel(
+            repository = get(),
+            exportBackupJsonUseCase = get(),
+            importBackupJsonUseCase = get(),
+        )
+    }
     viewModel { params ->
         CheckinWizardViewModel(
             repository = get(),

@@ -20,12 +20,16 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
+import com.enthes.presentation.backup.rememberBackupFilePicker
+import com.enthes.presentation.settings.components.DataAndBackupSectionCard
+import com.enthes.presentation.settings.components.toDisplayMessage
 import com.enthes.presentation.theme.EnthesTheme
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.settings_section_appearance
@@ -61,6 +68,28 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val backupFilePicker = rememberBackupFilePicker(
+        onExportResult = { result ->
+            viewModel.onEvent(SettingsEvent.OnExportWriteResult(result))
+        },
+        onImportResult = { result ->
+            viewModel.onEvent(SettingsEvent.OnImportReadResult(result))
+        },
+    )
+
+    LaunchedEffect(viewModel, backupFilePicker) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is SettingsEffect.LaunchExport -> {
+                    backupFilePicker.launchExport(
+                        suggestedFileName = effect.suggestedFileName,
+                        content = effect.jsonContent,
+                    )
+                }
+                SettingsEffect.LaunchImport -> backupFilePicker.launchImport()
+            }
+        }
+    }
 
     SettingsContent(
         state = uiState,
@@ -75,8 +104,17 @@ fun SettingsContent(
     onEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    BackupFeedbackSnackbarEffect(
+        feedback = state.backupFeedback,
+        snackbarHostState = snackbarHostState,
+        onDismiss = { onEvent(SettingsEvent.OnDismissBackupFeedback) },
+    )
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.settings_title)) },
@@ -111,7 +149,31 @@ fun SettingsContent(
                         onEvent(SettingsEvent.OnSelectThemeMode(mode))
                     },
                 )
+                DataAndBackupSectionCard(
+                    isBackupInProgress = state.isBackupInProgress,
+                    onExportBackupClick = {
+                        onEvent(SettingsEvent.OnExportBackupClick)
+                    },
+                    onImportBackupClick = {
+                        onEvent(SettingsEvent.OnImportBackupClick)
+                    },
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun BackupFeedbackSnackbarEffect(
+    feedback: BackupFeedback?,
+    snackbarHostState: SnackbarHostState,
+    onDismiss: () -> Unit,
+) {
+    if (feedback != null) {
+        val message = feedback.toDisplayMessage()
+        LaunchedEffect(feedback) {
+            snackbarHostState.showSnackbar(message = message)
+            onDismiss()
         }
     }
 }

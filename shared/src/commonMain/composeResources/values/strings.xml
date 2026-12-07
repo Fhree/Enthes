@@ -104,4 +104,15 @@
     <string name="settings_theme_light_description">Always use the light theme</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_dark_description">Always use the dark theme</string>
+    <string name="settings_section_data_backup">Data &amp; Backup</string>
+    <string name="settings_backup_title">Local JSON Backup</string>
+    <string name="settings_backup_subtitle">Export your history to a JSON file or restore from an existing backup. Your health data never leaves your device.</string>
+    <string name="settings_action_export_backup">Export Backup (JSON)</string>
+    <string name="settings_action_import_backup">Import Backup (JSON)</string>
+    <string name="settings_backup_export_success">Backup exported successfully.</string>
+    <string name="settings_backup_import_success">Backup imported: %1$d added, %2$d duplicates skipped.</string>
+    <string name="settings_backup_error_invalid_format">The selected file is not a valid Enthes backup.</string>
+    <string name="settings_backup_error_unsupported_version">Unsupported backup format version (%1$d). Please update the app.</string>
+    <string name="settings_backup_error_invalid_record">The backup contains invalid health records and could not be imported.</string>
+    <string name="settings_backup_error_io">Could not access the backup file. Please try again.</string>
 </resources>

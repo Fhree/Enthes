@@ -104,4 +104,15 @@
     <string name="settings_theme_light_description">Usar siempre el tema claro</string>
     <string name="settings_theme_dark">Oscuro</string>
     <string name="settings_theme_dark_description">Usar siempre el tema oscuro</string>
+    <string name="settings_section_data_backup">Datos y copias de seguridad</string>
+    <string name="settings_backup_title">Copia de seguridad local (JSON)</string>
+    <string name="settings_backup_subtitle">Exporta tu historial a un archivo JSON o restaura una copia anterior. Tus datos de salud nunca salen de tu dispositivo.</string>
+    <string name="settings_action_export_backup">Exportar copia (JSON)</string>
+    <string name="settings_action_import_backup">Importar copia (JSON)</string>
+    <string name="settings_backup_export_success">Copia de seguridad exportada correctamente.</string>
+    <string name="settings_backup_import_success">Copia importada: %1$d añadidos, %2$d duplicados omitidos.</string>
+    <string name="settings_backup_error_invalid_format">El archivo seleccionado no es una copia de seguridad válida de Enthes.</string>
+    <string name="settings_backup_error_unsupported_version">Versión de copia de seguridad no compatible (%1$d). Actualiza la aplicación.</string>
+    <string name="settings_backup_error_invalid_record">La copia contiene registros no válidos y no se ha podido importar.</string>
+    <string name="settings_backup_error_io">No se pudo acceder al archivo de copia de seguridad. Inténtalo de nuevo.</string>
 </resources>
