@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -192,11 +193,6 @@ private fun ThemeModeOptionCard(
     } else {
         MaterialTheme.colorScheme.onSurface
     }
-    val descriptionColor = if (isSelected) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
     val border = if (isSelected) {
         BorderStroke(width = 2.dp, color = MaterialTheme.colorScheme.primary)
     } else {
@@ -218,33 +214,53 @@ private fun ThemeModeOptionCard(
         contentColor = contentColor,
         border = border,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ThemeModeOptionRow(
+            themeMode = themeMode,
+            isSelected = isSelected,
+            titleColor = contentColor,
+            descriptionColor = if (isSelected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+    }
+}
+
+@Composable
+private fun ThemeModeOptionRow(
+    themeMode: ThemeMode,
+    isSelected: Boolean,
+    titleColor: Color,
+    descriptionColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(
+            selected = isSelected,
+            onClick = null,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            RadioButton(
-                selected = isSelected,
-                onClick = null,
+            Text(
+                text = stringResource(themeMode.labelRes()),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = titleColor,
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = stringResource(themeMode.labelRes()),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = contentColor,
-                )
-                Text(
-                    text = stringResource(themeMode.descriptionRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = descriptionColor,
-                )
-            }
+            Text(
+                text = stringResource(themeMode.descriptionRes()),
+                style = MaterialTheme.typography.bodySmall,
+                color = descriptionColor,
+            )
         }
     }
 }
