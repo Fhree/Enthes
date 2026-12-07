@@ -93,4 +93,16 @@
     <string name="placeholder_today_subtitle">Your daily health summary and quick check-in will appear here.</string>
     <string name="placeholder_reports_subtitle">Activity trends and clinical summaries will appear here.</string>
     <string name="placeholder_settings_subtitle">App preferences and data options will appear here.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme_title">Theme</string>
+    <string name="settings_theme_subtitle">Choose how Enthes looks on your device.</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_system_description">Follows your device theme</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_light_description">Always use the light theme</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_dark_description">Always use the dark theme</string>
 </resources>
