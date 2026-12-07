@@ -1,10 +1,19 @@
 package com.enthes.presentation.settings
 
+import com.enthes.data.repository.FakeDiseaseActivityRepository
 import com.enthes.data.repository.FakeUserPreferencesRepository
+import com.enthes.domain.backup.BackupError
+import com.enthes.domain.backup.ExportBackupJsonUseCase
+import com.enthes.domain.backup.ImportBackupJsonUseCase
+import com.enthes.domain.backup.ImportBackupSummary
 import com.enthes.domain.model.AppLanguage
+import com.enthes.domain.model.DiseaseActivity
+import com.enthes.domain.model.PainZone
 import com.enthes.domain.model.ReminderConfig
 import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
+import com.enthes.presentation.backup.BackupFileReadResult
+import com.enthes.presentation.backup.BackupFileWriteResult
 import com.enthes.presentation.theme.isDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,17 +25,28 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+private class FixedSettingsClock(private val instant: Instant) : Clock {
+    override fun now(): Instant = instant
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val fixedClock = FixedSettingsClock(Instant.parse("2026-12-07T09:00:00Z"))
 
     @BeforeTest
     fun setUp() {
@@ -40,8 +60,7 @@ class SettingsViewModelTest {
 
     @Test
     fun initialStateIsLoadingThenEmitsDefaultPreferences() = runTest(testDispatcher) {
-        val repository = FakeUserPreferencesRepository()
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = createViewModel()
 
         assertEquals(SettingsUiState(isLoading = true), viewModel.uiState.value)
 
@@ -70,8 +89,9 @@ class SettingsViewModelTest {
             language = AppLanguage.SPANISH,
             reminder = ReminderConfig(enabled = true, hour = 8, minute = 30),
         )
-        val repository = FakeUserPreferencesRepository(initialPreferences = persisted)
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = createViewModel(
+            preferencesRepository = FakeUserPreferencesRepository(initialPreferences = persisted),
+        )
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
@@ -93,7 +113,7 @@ class SettingsViewModelTest {
             reminder = ReminderConfig(enabled = true, hour = 21, minute = 15),
         )
         val repository = FakeUserPreferencesRepository(initialPreferences = initial)
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = createViewModel(preferencesRepository = repository)
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
@@ -120,6 +140,183 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun exportFlowEmitsLaunchExportEffectAndShowsSuccessFeedback() = runTest(testDispatcher) {
+        val activity = DiseaseActivity(
+            id = "a-1",
+            entryDate = LocalDate(2026, 12, 1),
+            morningStiffnessMinutes = 30,
+            globalPainLevel = 4,
+            fatigueLevel = 3,
+            hasActiveFlare = false,
+            createdAt = 1710000000000L,
+            painZones = setOf(PainZone.LUMBAR),
+        )
+        val activityRepo = FakeDiseaseActivityRepository(initialActivities = listOf(activity))
+        val viewModel = createViewModel(activityRepository = activityRepo)
+
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsEvent.OnExportBackupClick)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isBackupInProgress)
+        assertEquals(1, effects.size)
+        val launchExport = assertIs<SettingsEffect.LaunchExport>(effects.first())
+        assertEquals("enthes-backup-2026-12-07.json", launchExport.suggestedFileName)
+        assertTrue(launchExport.jsonContent.contains("\"schemaVersion\": 1"))
+        assertTrue(launchExport.jsonContent.contains("\"2026-12-01\""))
+
+        viewModel.onEvent(SettingsEvent.OnExportWriteResult(BackupFileWriteResult.Success))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBackupInProgress)
+        assertEquals(BackupFeedback.ExportSuccess, viewModel.uiState.value.backupFeedback)
+
+        viewModel.onEvent(SettingsEvent.OnDismissBackupFeedback)
+        advanceUntilIdle()
+
+        assertNull(viewModel.uiState.value.backupFeedback)
+    }
+
+    @Test
+    fun exportCancelAndFailureResetProgressAndMapFeedback() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect {}
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsEvent.OnExportBackupClick)
+        advanceUntilIdle()
+        viewModel.onEvent(SettingsEvent.OnExportWriteResult(BackupFileWriteResult.Cancelled))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBackupInProgress)
+        assertNull(viewModel.uiState.value.backupFeedback)
+
+        viewModel.onEvent(SettingsEvent.OnExportBackupClick)
+        advanceUntilIdle()
+        viewModel.onEvent(SettingsEvent.OnExportWriteResult(BackupFileWriteResult.Failure))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBackupInProgress)
+        assertEquals(
+            BackupFeedback.Error(BackupError.IoFailure),
+            viewModel.uiState.value.backupFeedback,
+        )
+    }
+
+    @Test
+    fun importFlowLaunchesPickerImportsRecordsAndReportsSummary() = runTest(testDispatcher) {
+        val existingActivity = DiseaseActivity(
+            id = "existing-1",
+            entryDate = LocalDate(2026, 12, 1),
+            morningStiffnessMinutes = 20,
+            globalPainLevel = 3,
+            fatigueLevel = 2,
+            hasActiveFlare = false,
+            createdAt = 1710000000000L,
+        )
+        val newActivity = DiseaseActivity(
+            id = "new-2",
+            entryDate = LocalDate(2026, 12, 2),
+            morningStiffnessMinutes = 60,
+            globalPainLevel = 7,
+            fatigueLevel = 6,
+            hasActiveFlare = true,
+            createdAt = 1710086400000L,
+            painZones = setOf(PainZone.KNEES),
+        )
+        val exportedJson = ExportBackupJsonUseCase(
+            repository = FakeDiseaseActivityRepository(listOf(existingActivity, newActivity)),
+            clock = fixedClock,
+        ).invoke().getOrThrow()
+
+        val targetRepo = FakeDiseaseActivityRepository(listOf(existingActivity))
+        val viewModel = createViewModel(activityRepository = targetRepo)
+        val effects = mutableListOf<SettingsEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect { effects.add(it) }
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsEvent.OnImportBackupClick)
+        advanceUntilIdle()
+
+        assertEquals(listOf<SettingsEffect>(SettingsEffect.LaunchImport), effects)
+        assertTrue(viewModel.uiState.value.isBackupInProgress)
+
+        viewModel.onEvent(SettingsEvent.OnImportReadResult(BackupFileReadResult.Success(exportedJson)))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBackupInProgress)
+        assertEquals(
+            BackupFeedback.ImportSuccess(
+                ImportBackupSummary(importedCount = 1, skippedDuplicatesCount = 1),
+            ),
+            viewModel.uiState.value.backupFeedback,
+        )
+        assertEquals(2, targetRepo.getAllActivities().first().size)
+    }
+
+    @Test
+    fun importMapsErrorsAndCancellationCorrectly() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.effects.collect {}
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsEvent.OnImportBackupClick)
+        advanceUntilIdle()
+        viewModel.onEvent(SettingsEvent.OnImportReadResult(BackupFileReadResult.Cancelled))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isBackupInProgress)
+        assertNull(viewModel.uiState.value.backupFeedback)
+
+        viewModel.onEvent(SettingsEvent.OnImportReadResult(BackupFileReadResult.Failure))
+        advanceUntilIdle()
+        assertEquals(
+            BackupFeedback.Error(BackupError.IoFailure),
+            viewModel.uiState.value.backupFeedback,
+        )
+
+        viewModel.onEvent(SettingsEvent.OnImportReadResult(BackupFileReadResult.Success("not-json")))
+        advanceUntilIdle()
+        assertEquals(
+            BackupFeedback.Error(BackupError.InvalidFormat),
+            viewModel.uiState.value.backupFeedback,
+        )
+
+        val unsupportedVersionJson = """{"schemaVersion": 9, "exportedAtEpochMillis": 1, "activities": []}"""
+        viewModel.onEvent(
+            SettingsEvent.OnImportReadResult(BackupFileReadResult.Success(unsupportedVersionJson)),
+        )
+        advanceUntilIdle()
+        assertEquals(
+            BackupFeedback.Error(BackupError.UnsupportedSchemaVersion(version = 9)),
+            viewModel.uiState.value.backupFeedback,
+        )
+    }
+
+    @Test
     fun themeModeResolvesDarkThemeAcrossSystemLightAndDarkModes() {
         assertFalse(ThemeMode.SYSTEM.isDarkTheme(systemInDarkTheme = false))
         assertTrue(ThemeMode.SYSTEM.isDarkTheme(systemInDarkTheme = true))
@@ -130,4 +327,19 @@ class SettingsViewModelTest {
         assertTrue(ThemeMode.DARK.isDarkTheme(systemInDarkTheme = false))
         assertTrue(ThemeMode.DARK.isDarkTheme(systemInDarkTheme = true))
     }
+
+    private fun createViewModel(
+        preferencesRepository: FakeUserPreferencesRepository = FakeUserPreferencesRepository(),
+        activityRepository: FakeDiseaseActivityRepository = FakeDiseaseActivityRepository(),
+    ): SettingsViewModel = SettingsViewModel(
+        repository = preferencesRepository,
+        exportBackupJsonUseCase = ExportBackupJsonUseCase(
+            repository = activityRepository,
+            clock = fixedClock,
+        ),
+        importBackupJsonUseCase = ImportBackupJsonUseCase(
+            repository = activityRepository,
+        ),
+        timeZone = TimeZone.UTC,
+    )
 }
