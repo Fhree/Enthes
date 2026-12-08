@@ -19,3 +19,13 @@ suspend fun executeDailyReminderCheck(
         onScheduleNext(preferences.reminder.hour, preferences.reminder.minute)
     }
 }
+
+suspend fun rescheduleDailyReminderIfEnabled(
+    preferencesRepository: UserPreferencesRepository,
+    scheduler: DailyReminderScheduler,
+) {
+    val reminder = preferencesRepository.preferences.first().reminder
+    if (reminder.enabled) {
+        scheduler.scheduleDaily(hour = reminder.hour, minute = reminder.minute)
+    }
+}

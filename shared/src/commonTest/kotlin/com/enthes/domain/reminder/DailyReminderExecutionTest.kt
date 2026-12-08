@@ -115,4 +115,43 @@ class DailyReminderExecutionTest {
         assertTrue(postedLanguages.isEmpty())
         assertTrue(scheduledTimes.isEmpty())
     }
+
+    @Test
+    fun rescheduleAfterBootEnqueuesReminderWhenEnabled() = runTest {
+        val preferencesRepository = FakeUserPreferencesRepository(
+            UserPreferences(
+                reminder = ReminderConfig(enabled = true, hour = 9, minute = 45),
+            ),
+        )
+        val scheduler = FakeDailyReminderScheduler()
+
+        rescheduleDailyReminderIfEnabled(
+            preferencesRepository = preferencesRepository,
+            scheduler = scheduler,
+        )
+
+        assertEquals(
+            listOf<FakeDailyReminderScheduler.Call>(
+                FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 9, minute = 45),
+            ),
+            scheduler.calls,
+        )
+    }
+
+    @Test
+    fun rescheduleAfterBootDoesNothingWhenReminderIsDisabled() = runTest {
+        val preferencesRepository = FakeUserPreferencesRepository(
+            UserPreferences(
+                reminder = ReminderConfig(enabled = false, hour = 9, minute = 45),
+            ),
+        )
+        val scheduler = FakeDailyReminderScheduler()
+
+        rescheduleDailyReminderIfEnabled(
+            preferencesRepository = preferencesRepository,
+            scheduler = scheduler,
+        )
+
+        assertTrue(scheduler.calls.isEmpty())
+    }
 }
