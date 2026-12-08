@@ -29,11 +29,27 @@ class BuildTodayDashboardSummaryUseCase {
             )
         }
 
+        val recentPainZones = activitiesInWindowByDate.values
+            .asSequence()
+            .flatMap { it.painZones.asSequence() }
+            .groupingBy { it }
+            .eachCount()
+            .map { (zone, daysCount) ->
+                PainZoneCount(
+                    zone = zone,
+                    daysCount = daysCount,
+                )
+            }
+            .sortedWith(
+                compareByDescending<PainZoneCount> { it.daysCount }
+                    .thenBy { it.zone.ordinal },
+            )
+
         return TodayDashboardSummary(
             todayDate = today,
             todayActivity = activitiesInWindowByDate[today],
             last7Days = last7Days,
-            recentPainZones = emptyList(),
+            recentPainZones = recentPainZones,
         )
     }
 
