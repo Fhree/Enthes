@@ -113,6 +113,16 @@
     <string name="settings_language_english_description">Usar inglés</string>
     <string name="settings_language_spanish">Español</string>
     <string name="settings_language_spanish_description">Usar español</string>
+    <string name="settings_section_daily_reminder">Recordatorio diario</string>
+    <string name="settings_reminder_title">Recordatorio de registro diario</string>
+    <string name="settings_reminder_subtitle">Recibe un recordatorio a la hora que elijas si aún no has guardado el registro de hoy.</string>
+    <string name="settings_reminder_toggle_label">Activar recordatorio diario</string>
+    <string name="settings_reminder_toggle_enabled_description">Activo cuando falte el registro de hoy</string>
+    <string name="settings_reminder_toggle_disabled_description">Los recordatorios diarios están desactivados</string>
+    <string name="settings_reminder_time_label">Hora del recordatorio</string>
+    <string name="settings_reminder_time_tap_to_change">Toca para elegir la hora</string>
+    <string name="settings_reminder_time_disabled_hint">Activa el recordatorio para elegir una hora</string>
+    <string name="settings_reminder_time_picker_title">Seleccionar hora del recordatorio</string>
     <string name="settings_section_data_backup">Datos y copias de seguridad</string>
     <string name="settings_backup_title">Copia de seguridad local (JSON)</string>
     <string name="settings_backup_subtitle">Exporta tu historial a un archivo JSON o restaura una copia anterior. Tus datos de salud nunca salen de tu dispositivo.</string>

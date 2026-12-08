@@ -17,6 +17,7 @@ import com.enthes.presentation.backup.BackupFileReadResult
 import com.enthes.presentation.backup.BackupFileWriteResult
 import com.enthes.presentation.locale.FakeAppLocaleController
 import com.enthes.presentation.locale.toLanguageTagOrNull
+import com.enthes.presentation.settings.components.formatReminderTime
 import com.enthes.presentation.theme.isDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -467,6 +468,14 @@ class SettingsViewModelTest {
             ),
             scheduler.calls,
         )
+    }
+
+    @Test
+    fun formatReminderTimePadsSingleDigitHoursAndMinutes() {
+        assertEquals("00:00", formatReminderTime(hour = 0, minute = 0))
+        assertEquals("08:05", formatReminderTime(hour = 8, minute = 5))
+        assertEquals("20:00", formatReminderTime(hour = 20, minute = 0))
+        assertEquals("23:59", formatReminderTime(hour = 23, minute = 59))
     }
 
     @Test
