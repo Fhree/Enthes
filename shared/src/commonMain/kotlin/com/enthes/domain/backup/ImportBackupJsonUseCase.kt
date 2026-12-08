@@ -1,10 +1,8 @@
 package com.enthes.domain.backup
 
-import com.enthes.domain.error.DuplicateEntryDateException
 import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.PainZone
 import com.enthes.domain.repository.DiseaseActivityRepository
-import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -21,78 +19,23 @@ class ImportBackupJsonUseCase(
 ) {
     suspend operator fun invoke(rawJson: String): Result<ImportBackupSummary> =
         parseAndValidateActivities(rawJson).fold(
-            onSuccess = { parsedActivities -> mergeActivities(parsedActivities) },
+            onSuccess = { parsedActivities -> importActivities(parsedActivities) },
             onFailure = { Result.failure(it) },
         )
 
-    private suspend fun mergeActivities(
+    private suspend fun importActivities(
         activities: List<DiseaseActivity>,
-    ): Result<ImportBackupSummary> = fetchExistingActivities().fold(
-        onSuccess = { existingActivities -> insertNonDuplicates(activities, existingActivities) },
-        onFailure = { Result.failure(it) },
-    )
-
-    private suspend fun insertNonDuplicates(
-        activities: List<DiseaseActivity>,
-        existingActivities: List<DiseaseActivity>,
     ): Result<ImportBackupSummary> {
-        val seenDates = existingActivities.mapTo(mutableSetOf()) { it.entryDate }
-        val seenIds = existingActivities.mapTo(mutableSetOf()) { it.id }
-        var importedCount = 0
-        var skippedDuplicatesCount = 0
-
-        for (activity in activities) {
-            if (activity.entryDate in seenDates) {
-                skippedDuplicatesCount++
-                continue
-            }
-
-            val candidate = resolveUniqueId(activity, seenIds)
-            val insertResult = repository.insertActivity(candidate)
-            val failure = insertResult.exceptionOrNull()
-            when {
-                failure == null -> {
-                    importedCount++
-                    seenDates.add(candidate.entryDate)
-                    seenIds.add(candidate.id)
-                }
-                failure is CancellationException -> throw failure
-                failure is DuplicateEntryDateException -> {
-                    skippedDuplicatesCount++
-                    seenDates.add(candidate.entryDate)
-                }
-                else -> return Result.failure(BackupException(BackupError.IoFailure))
-            }
-        }
-
-        return Result.success(
-            ImportBackupSummary(
-                importedCount = importedCount,
-                skippedDuplicatesCount = skippedDuplicatesCount,
-            ),
+        val result = repository.importActivitiesSkippingDuplicates(
+            activities = activities,
+            idGenerator = idGenerator,
         )
-    }
-
-    private suspend fun fetchExistingActivities(): Result<List<DiseaseActivity>> {
-        val result = runCatching { repository.getAllActivities().first() }
         val failure = result.exceptionOrNull()
         return when {
             failure == null -> result
             failure is CancellationException -> throw failure
             else -> Result.failure(BackupException(BackupError.IoFailure))
         }
-    }
-
-    private fun resolveUniqueId(
-        activity: DiseaseActivity,
-        seenIds: Set<String>,
-    ): DiseaseActivity {
-        if (activity.id !in seenIds) return activity
-        var freshId = idGenerator()
-        while (freshId in seenIds) {
-            freshId = idGenerator()
-        }
-        return activity.copy(id = freshId)
     }
 }
 

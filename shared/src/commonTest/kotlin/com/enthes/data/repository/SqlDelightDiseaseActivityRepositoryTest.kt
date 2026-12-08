@@ -266,4 +266,99 @@ class SqlDelightDiseaseActivityRepositoryTest {
         assertTrue(repository.deleteActivity(activity.id).isSuccess)
         assertFalse(repository.hasActivityForDate(loggedDate))
     }
+
+    @Test
+    fun importActivitiesSkippingDuplicatesInsertsNewSkipsDuplicatesAndResolvesIdCollisions() = runBlocking {
+        val existing = DiseaseActivity(
+            id = "shared-id",
+            entryDate = LocalDate(2026, 11, 10),
+            morningStiffnessMinutes = 15,
+            globalPainLevel = 2,
+            fatigueLevel = 1,
+            hasActiveFlare = false,
+            createdAt = 1710000000000L,
+        )
+        assertTrue(repository.insertActivity(existing).isSuccess)
+
+        val incoming = listOf(
+            existing.copy(id = "dup-date-id", globalPainLevel = 9),
+            DiseaseActivity(
+                id = "shared-id",
+                entryDate = LocalDate(2026, 11, 11),
+                morningStiffnessMinutes = 30,
+                globalPainLevel = 5,
+                fatigueLevel = 4,
+                hasActiveFlare = true,
+                createdAt = 1710086400000L,
+                painZones = setOf(PainZone.LUMBAR),
+            ),
+            DiseaseActivity(
+                id = "dup-in-batch",
+                entryDate = LocalDate(2026, 11, 11),
+                morningStiffnessMinutes = 60,
+                globalPainLevel = 8,
+                fatigueLevel = 7,
+                hasActiveFlare = true,
+                createdAt = 1710090000000L,
+            ),
+        )
+
+        val summary = repository.importActivitiesSkippingDuplicates(
+            activities = incoming,
+            idGenerator = { "fresh-id-1" },
+        ).getOrThrow()
+
+        assertEquals(1, summary.importedCount)
+        assertEquals(2, summary.skippedDuplicatesCount)
+        val stored = repository.getAllActivities().first()
+        assertEquals(2, stored.size)
+        assertEquals(existing, stored.first { it.entryDate == LocalDate(2026, 11, 10) })
+        assertEquals("fresh-id-1", stored.first { it.entryDate == LocalDate(2026, 11, 11) }.id)
+    }
+
+    @Test
+    fun importActivitiesSkippingDuplicatesRollsBackEntireBatchOnMidBatchFailure() = runBlocking {
+        val preExisting = sampleActivity(id = "existing-1", entryDate = LocalDate(2026, 11, 1))
+        assertTrue(repository.insertActivity(preExisting).isSuccess)
+
+        sqlDriver.execute(
+            identifier = null,
+            sql = """
+                CREATE TRIGGER fail_second_import_row
+                BEFORE INSERT ON historic_disease_activity
+                WHEN NEW.entry_date = '2026-11-12'
+                BEGIN
+                    SELECT RAISE(ABORT, 'Simulated mid-batch I/O failure');
+                END;
+            """.trimIndent(),
+            parameters = 0,
+        )
+
+        val batch = listOf(
+            sampleActivity(id = "batch-1", entryDate = LocalDate(2026, 11, 11)),
+            sampleActivity(id = "batch-2", entryDate = LocalDate(2026, 11, 12)),
+            sampleActivity(id = "batch-3", entryDate = LocalDate(2026, 11, 13)),
+        )
+
+        val result = repository.importActivitiesSkippingDuplicates(
+            activities = batch,
+            idGenerator = { "unused-id" },
+        )
+
+        assertTrue(result.isFailure)
+        assertEquals(listOf(preExisting), repository.getAllActivities().first())
+    }
+
+    private fun sampleActivity(
+        id: String,
+        entryDate: LocalDate,
+    ): DiseaseActivity = DiseaseActivity(
+        id = id,
+        entryDate = entryDate,
+        morningStiffnessMinutes = 20,
+        globalPainLevel = 4,
+        fatigueLevel = 3,
+        hasActiveFlare = false,
+        createdAt = 1710000000000L,
+    )
 }

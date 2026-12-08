@@ -246,6 +246,40 @@ class ImportBackupJsonUseCaseTest {
         assertEquals(BackupError.IoFailure, exception.error)
     }
 
+    @Test
+    fun importRollsBackAllRecordsAndReturnsIoFailureWhenMidBatchErrorOccurs() = runTest {
+        val preExisting = DiseaseActivity(
+            id = "existing-1",
+            entryDate = LocalDate(2026, 11, 1),
+            morningStiffnessMinutes = 15,
+            globalPainLevel = 2,
+            fatigueLevel = 1,
+            hasActiveFlare = false,
+            createdAt = 1709900000000L,
+        )
+        val repository = FakeDiseaseActivityRepository(initialActivities = listOf(preExisting)).apply {
+            failOnImportAfterCount = 1
+        }
+        val importUseCase = ImportBackupJsonUseCase(repository = repository)
+        val payload = EnthesBackupPayload(
+            schemaVersion = BACKUP_SCHEMA_VERSION,
+            exportedAtEpochMillis = 1710100000000L,
+            activities = listOf(
+                validDto(id = "batch-1", entryDate = "2026-11-15"),
+                validDto(id = "batch-2", entryDate = "2026-11-16"),
+                validDto(id = "batch-3", entryDate = "2026-11-17"),
+            ),
+        )
+        val rawJson = BackupJson.encodeToString(EnthesBackupPayload.serializer(), payload)
+
+        val result = importUseCase(rawJson)
+
+        assertTrue(result.isFailure)
+        val exception = assertIs<BackupException>(result.exceptionOrNull())
+        assertEquals(BackupError.IoFailure, exception.error)
+        assertEquals(listOf(preExisting), repository.getAllActivities().first())
+    }
+
     private fun validDto(
         id: String,
         entryDate: String,
