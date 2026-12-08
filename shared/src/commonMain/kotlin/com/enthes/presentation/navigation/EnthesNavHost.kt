@@ -8,8 +8,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.enthes.presentation.checkin.CheckinWizardScreen
+import com.enthes.presentation.dashboard.TodayDashboardScreen
 import com.enthes.presentation.history.HistoryScreen
 import com.enthes.presentation.settings.SettingsScreen
+
+internal val ENTHES_START_DESTINATION: Any = TodayDashboardRoute
 
 @Composable
 fun EnthesNavHost(
@@ -18,11 +21,16 @@ fun EnthesNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = HistoryRoute,
+        startDestination = ENTHES_START_DESTINATION,
         modifier = modifier,
     ) {
         composable<TodayDashboardRoute> {
-            TodayDashboardPlaceholderScreen()
+            TodayDashboardScreen(
+                onAddCheckin = { navController.navigate(CheckinWizardRoute()) },
+                onEditActivity = { activityId ->
+                    navController.navigate(CheckinWizardRoute(activityId = activityId))
+                },
+            )
         }
         composable<HistoryRoute> {
             HistoryScreen(

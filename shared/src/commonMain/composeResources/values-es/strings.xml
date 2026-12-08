@@ -90,7 +90,6 @@
 
     <!-- Tab placeholders -->
     <string name="placeholder_coming_soon">Próximamente</string>
-    <string name="placeholder_today_subtitle">Tu resumen diario de salud y el acceso rápido al registro aparecerán aquí.</string>
     <string name="placeholder_reports_subtitle">Las tendencias de actividad y los informes clínicos aparecerán aquí.</string>
 
     <!-- Settings -->
@@ -135,4 +134,53 @@
     <string name="settings_backup_error_unsupported_version">Versión de copia de seguridad no compatible (%1$d). Actualiza la aplicación.</string>
     <string name="settings_backup_error_invalid_record">La copia contiene registros no válidos y no se ha podido importar.</string>
     <string name="settings_backup_error_io">No se pudo acceder al archivo de copia de seguridad. Inténtalo de nuevo.</string>
+
+    <!-- Today dashboard -->
+    <string name="today_date_format">%1$s, %3$d de %2$s</string>
+    <string name="day_of_week_monday">Lunes</string>
+    <string name="day_of_week_tuesday">Martes</string>
+    <string name="day_of_week_wednesday">Miércoles</string>
+    <string name="day_of_week_thursday">Jueves</string>
+    <string name="day_of_week_friday">Viernes</string>
+    <string name="day_of_week_saturday">Sábado</string>
+    <string name="day_of_week_sunday">Domingo</string>
+    <string name="day_of_week_initial_monday">L</string>
+    <string name="day_of_week_initial_tuesday">M</string>
+    <string name="day_of_week_initial_wednesday">X</string>
+    <string name="day_of_week_initial_thursday">J</string>
+    <string name="day_of_week_initial_friday">V</string>
+    <string name="day_of_week_initial_saturday">S</string>
+    <string name="day_of_week_initial_sunday">D</string>
+    <string name="month_january">enero</string>
+    <string name="month_february">febrero</string>
+    <string name="month_march">marzo</string>
+    <string name="month_april">abril</string>
+    <string name="month_may">mayo</string>
+    <string name="month_june">junio</string>
+    <string name="month_july">julio</string>
+    <string name="month_august">agosto</string>
+    <string name="month_september">septiembre</string>
+    <string name="month_october">octubre</string>
+    <string name="month_november">noviembre</string>
+    <string name="month_december">diciembre</string>
+    <string name="today_pending_title">Aún no has registrado el día de hoy</string>
+    <string name="today_pending_subtitle">Registra tu dolor, fatiga y rigidez matutina en menos de un minuto.</string>
+    <string name="today_action_log_today">Registrar hoy</string>
+    <string name="today_completed_title">Registro de hoy</string>
+    <string name="today_completed_badge">Registrado</string>
+    <string name="today_metric_pain_evn">Dolor (EVN)</string>
+    <string name="today_metric_morning_stiffness">Rigidez matutina</string>
+    <string name="today_flare_none">Sin brote activo</string>
+    <string name="today_action_edit_checkin">Editar registro</string>
+    <string name="today_pulse_title">Últimos 7 días</string>
+    <string name="today_pulse_subtitle">Pulso de dolor (EVN 0–10)</string>
+    <string name="today_pulse_unlogged_symbol">—</string>
+    <string name="today_pulse_cd_logged">%1$s: Dolor %2$d de 10</string>
+    <string name="today_pulse_cd_logged_flare">%1$s: Dolor %2$d de 10, brote activo</string>
+    <string name="today_pulse_cd_unlogged">%1$s: Sin registro</string>
+    <string name="today_recent_zones_title">Zonas de dolor recientes</string>
+    <string name="today_recent_zones_window">7 días</string>
+    <string name="today_recent_zones_empty">No hay zonas de dolor localizado registradas en los últimos 7 días.</string>
+    <string name="today_pain_zone_count">%1$s · %2$d d</string>
+    <string name="today_pain_zone_count_cd">%1$s: %2$d días en los últimos 7 días</string>
 </resources>

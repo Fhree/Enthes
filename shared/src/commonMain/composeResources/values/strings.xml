@@ -90,7 +90,6 @@
 
     <!-- Tab placeholders -->
     <string name="placeholder_coming_soon">Coming soon</string>
-    <string name="placeholder_today_subtitle">Your daily health summary and quick check-in will appear here.</string>
     <string name="placeholder_reports_subtitle">Activity trends and clinical summaries will appear here.</string>
 
     <!-- Settings -->
@@ -135,4 +134,53 @@
     <string name="settings_backup_error_unsupported_version">Unsupported backup format version (%1$d). Please update the app.</string>
     <string name="settings_backup_error_invalid_record">The backup contains invalid health records and could not be imported.</string>
     <string name="settings_backup_error_io">Could not access the backup file. Please try again.</string>
+
+    <!-- Today dashboard -->
+    <string name="today_date_format">%1$s, %2$s %3$d</string>
+    <string name="day_of_week_monday">Monday</string>
+    <string name="day_of_week_tuesday">Tuesday</string>
+    <string name="day_of_week_wednesday">Wednesday</string>
+    <string name="day_of_week_thursday">Thursday</string>
+    <string name="day_of_week_friday">Friday</string>
+    <string name="day_of_week_saturday">Saturday</string>
+    <string name="day_of_week_sunday">Sunday</string>
+    <string name="day_of_week_initial_monday">M</string>
+    <string name="day_of_week_initial_tuesday">T</string>
+    <string name="day_of_week_initial_wednesday">W</string>
+    <string name="day_of_week_initial_thursday">T</string>
+    <string name="day_of_week_initial_friday">F</string>
+    <string name="day_of_week_initial_saturday">S</string>
+    <string name="day_of_week_initial_sunday">S</string>
+    <string name="month_january">January</string>
+    <string name="month_february">February</string>
+    <string name="month_march">March</string>
+    <string name="month_april">April</string>
+    <string name="month_may">May</string>
+    <string name="month_june">June</string>
+    <string name="month_july">July</string>
+    <string name="month_august">August</string>
+    <string name="month_september">September</string>
+    <string name="month_october">October</string>
+    <string name="month_november">November</string>
+    <string name="month_december">December</string>
+    <string name="today_pending_title">No check-in logged yet today</string>
+    <string name="today_pending_subtitle">Record your pain, fatigue, and morning stiffness in under a minute.</string>
+    <string name="today_action_log_today">Log today</string>
+    <string name="today_completed_title">Today\'s check-in</string>
+    <string name="today_completed_badge">Logged</string>
+    <string name="today_metric_pain_evn">Pain (EVN)</string>
+    <string name="today_metric_morning_stiffness">Morning stiffness</string>
+    <string name="today_flare_none">No active flare</string>
+    <string name="today_action_edit_checkin">Edit check-in</string>
+    <string name="today_pulse_title">Last 7 days</string>
+    <string name="today_pulse_subtitle">Pain pulse (EVN 0–10)</string>
+    <string name="today_pulse_unlogged_symbol">—</string>
+    <string name="today_pulse_cd_logged">%1$s: Pain %2$d of 10</string>
+    <string name="today_pulse_cd_logged_flare">%1$s: Pain %2$d of 10, active flare</string>
+    <string name="today_pulse_cd_unlogged">%1$s: No check-in logged</string>
+    <string name="today_recent_zones_title">Recent pain zones</string>
+    <string name="today_recent_zones_window">7 days</string>
+    <string name="today_recent_zones_empty">No localized pain zones logged in the last 7 days.</string>
+    <string name="today_pain_zone_count">%1$s · %2$dd</string>
+    <string name="today_pain_zone_count_cd">%1$s: %2$d days in the last 7 days</string>
 </resources>
