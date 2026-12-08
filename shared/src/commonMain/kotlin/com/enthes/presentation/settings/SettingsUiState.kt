@@ -15,4 +15,5 @@ data class SettingsUiState(
     val isLoading: Boolean = true,
     val isBackupInProgress: Boolean = false,
     val backupFeedback: BackupFeedback? = null,
+    val showNotificationPermissionDenied: Boolean = false,
 )

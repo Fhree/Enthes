@@ -28,6 +28,7 @@ import com.enthes.domain.model.ReminderConfig
 import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
 import com.enthes.presentation.backup.rememberBackupFilePicker
+import com.enthes.presentation.reminder.rememberNotificationPermissionRequester
 import com.enthes.presentation.settings.components.AppearanceSectionCard
 import com.enthes.presentation.settings.components.DailyReminderSectionCard
 import com.enthes.presentation.settings.components.DataAndBackupSectionCard
@@ -35,6 +36,7 @@ import com.enthes.presentation.settings.components.LanguageSectionCard
 import com.enthes.presentation.settings.components.toDisplayMessage
 import com.enthes.presentation.theme.EnthesTheme
 import enthes.shared.generated.resources.Res
+import enthes.shared.generated.resources.settings_reminder_permission_denied
 import enthes.shared.generated.resources.settings_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -54,6 +56,16 @@ fun SettingsScreen(
         },
     )
 
+    val notificationPermissionRequester = rememberNotificationPermissionRequester(
+        onResult = { granted ->
+            if (granted) {
+                viewModel.onEvent(SettingsEvent.OnToggleReminder(enabled = true))
+            } else {
+                viewModel.onEvent(SettingsEvent.OnReminderPermissionDenied)
+            }
+        },
+    )
+
     LaunchedEffect(viewModel, backupFilePicker) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -70,7 +82,13 @@ fun SettingsScreen(
 
     SettingsContent(
         state = uiState,
-        onEvent = viewModel::onEvent,
+        onEvent = { event ->
+            if (event is SettingsEvent.OnToggleReminder && event.enabled) {
+                notificationPermissionRequester.requestPermission()
+            } else {
+                viewModel.onEvent(event)
+            }
+        },
         modifier = modifier,
     )
 }
@@ -87,6 +105,11 @@ fun SettingsContent(
         feedback = state.backupFeedback,
         snackbarHostState = snackbarHostState,
         onDismiss = { onEvent(SettingsEvent.OnDismissBackupFeedback) },
+    )
+    NotificationPermissionSnackbarEffect(
+        showPermissionDenied = state.showNotificationPermissionDenied,
+        snackbarHostState = snackbarHostState,
+        onDismiss = { onEvent(SettingsEvent.OnDismissReminderPermissionFeedback) },
     )
 
     Scaffold(
@@ -177,6 +200,21 @@ private fun BackupFeedbackSnackbarEffect(
     if (feedback != null) {
         val message = feedback.toDisplayMessage()
         LaunchedEffect(feedback) {
+            snackbarHostState.showSnackbar(message = message)
+            onDismiss()
+        }
+    }
+}
+
+@Composable
+private fun NotificationPermissionSnackbarEffect(
+    showPermissionDenied: Boolean,
+    snackbarHostState: SnackbarHostState,
+    onDismiss: () -> Unit,
+) {
+    if (showPermissionDenied) {
+        val message = stringResource(Res.string.settings_reminder_permission_denied)
+        LaunchedEffect(showPermissionDenied) {
             snackbarHostState.showSnackbar(message = message)
             onDismiss()
         }

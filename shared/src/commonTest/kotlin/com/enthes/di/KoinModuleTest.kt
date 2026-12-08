@@ -61,6 +61,7 @@ class KoinModuleTest : KoinTest {
     private lateinit var sqlDriver: SqlDriver
     private lateinit var preferencesScope: CoroutineScope
     private lateinit var fakeAppLocaleController: FakeAppLocaleController
+    private lateinit var fakeDailyReminderScheduler: FakeDailyReminderScheduler
 
     @BeforeTest
     fun setUp() {
@@ -69,6 +70,7 @@ class KoinModuleTest : KoinTest {
         sqlDriver = createInMemorySqlDriver()
         preferencesScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(mainDispatcher.scheduler))
         fakeAppLocaleController = FakeAppLocaleController()
+        fakeDailyReminderScheduler = FakeDailyReminderScheduler()
         startKoin {
             modules(
                 dataModule,
@@ -80,6 +82,7 @@ class KoinModuleTest : KoinTest {
                         createTestPreferencesDataStore(preferencesScope)
                     }
                     single<AppLocaleController> { fakeAppLocaleController }
+                    single<DailyReminderScheduler> { fakeDailyReminderScheduler }
                 },
             )
         }
@@ -188,14 +191,11 @@ class KoinModuleTest : KoinTest {
         val scheduler = get<DailyReminderScheduler>()
 
         assertNotNull(useCase)
-        assertNotNull(scheduler)
+        assertSame(fakeDailyReminderScheduler, scheduler)
     }
 
     @Test
     fun testKoinWiresDailyReminderSchedulerIntoSettingsViewModel() = runTest(mainDispatcher) {
-        val fakeScheduler = FakeDailyReminderScheduler()
-        getKoin().declare<DailyReminderScheduler>(fakeScheduler)
-
         val repository = get<UserPreferencesRepository>()
         val viewModel = get<SettingsViewModel>()
 
@@ -213,7 +213,7 @@ class KoinModuleTest : KoinTest {
                 FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 20, minute = 0),
                 FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 19, minute = 30),
             ),
-            fakeScheduler.calls,
+            fakeDailyReminderScheduler.calls,
         )
     }
 }

@@ -41,6 +41,7 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.work.runtime.ktx)
             implementation(libs.sqldelight.android)
             implementation(libs.koin.android)
         }

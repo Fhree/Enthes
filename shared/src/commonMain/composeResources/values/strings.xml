@@ -123,6 +123,7 @@
     <string name="settings_reminder_time_tap_to_change">Tap to select time</string>
     <string name="settings_reminder_time_disabled_hint">Enable reminders to choose a time</string>
     <string name="settings_reminder_time_picker_title">Select reminder time</string>
+    <string name="settings_reminder_permission_denied">Notifications are blocked. Enable them in system settings to use daily reminders.</string>
     <string name="settings_section_data_backup">Data &amp; Backup</string>
     <string name="settings_backup_title">Local JSON Backup</string>
     <string name="settings_backup_subtitle">Export your history to a JSON file or restore from an existing backup. Your health data never leaves your device.</string>
