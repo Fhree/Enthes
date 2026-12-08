@@ -9,8 +9,10 @@ import com.enthes.domain.model.UserPreferences
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -153,5 +155,144 @@ class DailyReminderExecutionTest {
         )
 
         assertTrue(scheduler.calls.isEmpty())
+    }
+
+    @Test
+    fun transientFailureReturnsRetryWhileAttemptsRemain() = runTest {
+        val preferencesRepository = FakeUserPreferencesRepository(
+            UserPreferences(
+                reminder = ReminderConfig(enabled = true, hour = 20, minute = 30),
+            ),
+        )
+        val useCase = ShouldShowDailyReminderUseCase(
+            preferencesRepository = preferencesRepository,
+            activityRepository = FakeDiseaseActivityRepository(),
+            clock = FixedExecutionClock(Instant.parse("2026-12-08T20:30:00Z")),
+            timeZoneProvider = { TimeZone.UTC },
+        )
+        val fallbackScheduled = mutableListOf<Pair<Int, Int>>()
+
+        val outcome = runDailyReminderAttempt(
+            runAttemptCount = 0,
+            maxRetryAttempts = 3,
+            shouldShowDailyReminderUseCase = useCase,
+            preferencesRepository = preferencesRepository,
+            onPostNotification = { error("Simulated transient notification error") },
+            onScheduleNext = { _, _ -> },
+            onFallbackScheduleNext = { hour, minute -> fallbackScheduled += hour to minute },
+        )
+
+        assertEquals(DailyReminderWorkOutcome.RETRY, outcome)
+        assertTrue(fallbackScheduled.isEmpty())
+    }
+
+    @Test
+    fun exhaustedRetriesReturnFailureAndPreservesNextDayScheduleWhenEnabled() = runTest {
+        val preferencesRepository = FakeUserPreferencesRepository(
+            UserPreferences(
+                reminder = ReminderConfig(enabled = true, hour = 20, minute = 30),
+            ),
+        )
+        val useCase = ShouldShowDailyReminderUseCase(
+            preferencesRepository = preferencesRepository,
+            activityRepository = FakeDiseaseActivityRepository(),
+            clock = FixedExecutionClock(Instant.parse("2026-12-08T20:30:00Z")),
+            timeZoneProvider = { TimeZone.UTC },
+        )
+        val fallbackScheduled = mutableListOf<Pair<Int, Int>>()
+
+        val outcome = runDailyReminderAttempt(
+            runAttemptCount = 3,
+            maxRetryAttempts = 3,
+            shouldShowDailyReminderUseCase = useCase,
+            preferencesRepository = preferencesRepository,
+            onPostNotification = { error("Persistent notification error") },
+            onScheduleNext = { _, _ -> },
+            onFallbackScheduleNext = { hour, minute -> fallbackScheduled += hour to minute },
+        )
+
+        assertEquals(DailyReminderWorkOutcome.FAILURE, outcome)
+        assertEquals(listOf(20 to 30), fallbackScheduled)
+    }
+
+    @Test
+    fun exhaustedRetriesReturnFailureGracefullyWhenFallbackRescheduleAlsoFails() = runTest {
+        val preferencesRepository = FakeUserPreferencesRepository(
+            UserPreferences(
+                reminder = ReminderConfig(enabled = true, hour = 20, minute = 30),
+            ),
+        )
+        val useCase = ShouldShowDailyReminderUseCase(
+            preferencesRepository = preferencesRepository,
+            activityRepository = FakeDiseaseActivityRepository(),
+            clock = FixedExecutionClock(Instant.parse("2026-12-08T20:30:00Z")),
+            timeZoneProvider = { TimeZone.UTC },
+        )
+
+        val outcome = runDailyReminderAttempt(
+            runAttemptCount = 3,
+            maxRetryAttempts = 3,
+            shouldShowDailyReminderUseCase = useCase,
+            preferencesRepository = preferencesRepository,
+            onPostNotification = { error("Persistent notification error") },
+            onScheduleNext = { _, _ -> },
+            onFallbackScheduleNext = { _, _ -> error("Scheduler temporarily unavailable") },
+        )
+
+        assertEquals(DailyReminderWorkOutcome.FAILURE, outcome)
+    }
+
+    @Test
+    fun cancellationExceptionIsRethrownDirectly() = runTest {
+        val preferencesRepository = FakeUserPreferencesRepository(
+            UserPreferences(
+                reminder = ReminderConfig(enabled = true, hour = 20, minute = 30),
+            ),
+        )
+        val useCase = ShouldShowDailyReminderUseCase(
+            preferencesRepository = preferencesRepository,
+            activityRepository = FakeDiseaseActivityRepository(),
+            clock = FixedExecutionClock(Instant.parse("2026-12-08T20:30:00Z")),
+            timeZoneProvider = { TimeZone.UTC },
+        )
+
+        assertFailsWith<CancellationException> {
+            runDailyReminderAttempt(
+                runAttemptCount = 0,
+                shouldShowDailyReminderUseCase = useCase,
+                preferencesRepository = preferencesRepository,
+                onPostNotification = { throw CancellationException("cancelled") },
+                onScheduleNext = { _, _ -> },
+            )
+        }
+    }
+
+    @Test
+    fun acceptedBroadcastActionsMatchSystemRescheduleEvents() {
+        val accepted = listOf(
+            REMINDER_ACTION_BOOT_COMPLETED,
+            REMINDER_ACTION_TIMEZONE_CHANGED,
+            REMINDER_ACTION_TIME_CHANGED,
+            REMINDER_ACTION_MY_PACKAGE_REPLACED,
+        )
+
+        accepted.forEach { action ->
+            assertTrue(shouldRescheduleReminderForAction(action))
+        }
+    }
+
+    @Test
+    fun unrecognizedOrNullBroadcastActionsAreIgnored() {
+        val ignored = listOf(
+            null,
+            "",
+            "android.intent.action.AIRPLANE_MODE",
+            "android.intent.action.DATE_CHANGED",
+            "com.enthes.UNRECOGNIZED",
+        )
+
+        ignored.forEach { action ->
+            assertTrue(!shouldRescheduleReminderForAction(action))
+        }
     }
 }

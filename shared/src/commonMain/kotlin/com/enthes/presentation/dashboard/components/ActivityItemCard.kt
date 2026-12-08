@@ -23,14 +23,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.PainZone
+import com.enthes.presentation.checkin.components.labelRes
 import com.enthes.presentation.checkin.labelRes
+import com.enthes.presentation.dashboard.stiffnessOptionForMinutes
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.cd_delete_record
 import enthes.shared.generated.resources.ic_delete
 import enthes.shared.generated.resources.label_active_flare
 import enthes.shared.generated.resources.metric_eva_value
 import enthes.shared.generated.resources.metric_fatigue
-import enthes.shared.generated.resources.metric_minutes_value
 import enthes.shared.generated.resources.metric_pain
 import enthes.shared.generated.resources.metric_stiffness
 import kotlinx.datetime.LocalDate
@@ -79,7 +80,9 @@ fun ActivityItemCard(
                 )
                 MetricItem(
                     label = stringResource(Res.string.metric_stiffness),
-                    value = stringResource(Res.string.metric_minutes_value, activity.morningStiffnessMinutes),
+                    value = stringResource(
+                        stiffnessOptionForMinutes(activity.morningStiffnessMinutes).labelRes(),
+                    ),
                 )
             }
 

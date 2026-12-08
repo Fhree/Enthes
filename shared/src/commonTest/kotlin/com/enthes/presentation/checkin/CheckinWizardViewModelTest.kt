@@ -84,7 +84,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = fixedClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
             idGenerator = { "generated-id-1" },
         )
 
@@ -125,7 +125,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = fixedClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -162,7 +162,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = fixedClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
 
         viewModel.onEvent(CheckinWizardEvent.OnSelectPain(3))
@@ -189,7 +189,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = fixedClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
             idGenerator = { "uuid-42" },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
@@ -240,7 +240,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = fixedClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
             idGenerator = { "new-2" },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
@@ -294,7 +294,7 @@ class CheckinWizardViewModelTest {
             repository = repository,
             clock = fixedClock,
             activityId = original.id,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -342,7 +342,7 @@ class CheckinWizardViewModelTest {
             repository = repository,
             clock = fixedClock,
             activityId = original.id,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -373,7 +373,7 @@ class CheckinWizardViewModelTest {
             repository = repository,
             clock = fixedClock,
             activityId = original.id,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -407,7 +407,7 @@ class CheckinWizardViewModelTest {
             repository = repository,
             clock = fixedClock,
             activityId = "missing-id",
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
 
         advanceUntilIdle()
@@ -426,7 +426,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = fixedClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -454,7 +454,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = mutableClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
 
         val tomorrow = LocalDate(2026, 11, 26)
@@ -480,7 +480,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = mutableClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
             idGenerator = { "future-guard-id" },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
@@ -513,7 +513,7 @@ class CheckinWizardViewModelTest {
         val winterViewModel = CheckinWizardViewModel(
             repository = FakeDiseaseActivityRepository(),
             clock = FixedClock(Instant.parse("2026-11-25T23:30:00Z")),
-            timeZone = madridZone,
+            timeZoneProvider = { madridZone },
         )
         val expectedWinterLocalDate = LocalDate(2026, 11, 26)
         assertEquals(expectedWinterLocalDate, winterViewModel.uiState.value.today)
@@ -535,7 +535,7 @@ class CheckinWizardViewModelTest {
         val summerViewModel = CheckinWizardViewModel(
             repository = FakeDiseaseActivityRepository(),
             clock = FixedClock(Instant.parse("2026-07-15T23:30:00Z")),
-            timeZone = madridZone,
+            timeZoneProvider = { madridZone },
         )
         val expectedSummerLocalDate = LocalDate(2026, 7, 16)
         assertEquals(expectedSummerLocalDate, summerViewModel.uiState.value.today)
@@ -560,7 +560,7 @@ class CheckinWizardViewModelTest {
         val viewModel = CheckinWizardViewModel(
             repository = repository,
             clock = fixedClock,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
             idGenerator = { "single-save-id" },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
@@ -613,7 +613,7 @@ class CheckinWizardViewModelTest {
             repository = repository,
             clock = fixedClock,
             activityId = original.id,
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
         val effects = mutableListOf<CheckinWizardEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -672,5 +672,28 @@ class CheckinWizardViewModelTest {
                 returnToSummaryOnSelect = true,
             ).shouldInterceptBack,
         )
+    }
+
+    @Test
+    fun dynamicTimeZoneChangeUpdatesTodayWhenSelectingDate() = runTest(testDispatcher) {
+        // 23:30 UTC on Nov 25 is Nov 25 in UTC, but Nov 26 in Europe/Madrid.
+        var currentTimeZone: TimeZone = TimeZone.UTC
+        val viewModel = CheckinWizardViewModel(
+            repository = FakeDiseaseActivityRepository(),
+            clock = FixedClock(Instant.parse("2026-11-25T23:30:00Z")),
+            timeZoneProvider = { currentTimeZone },
+        )
+
+        assertEquals(LocalDate(2026, 11, 25), viewModel.uiState.value.today)
+
+        viewModel.onEvent(CheckinWizardEvent.OnSelectDate(LocalDate(2026, 11, 26)))
+        assertEquals(CheckinWizardError.FutureDate, viewModel.uiState.value.error)
+
+        currentTimeZone = TimeZone.of("Europe/Madrid")
+        viewModel.onEvent(CheckinWizardEvent.OnSelectDate(LocalDate(2026, 11, 26)))
+
+        assertEquals(LocalDate(2026, 11, 26), viewModel.uiState.value.today)
+        assertEquals(LocalDate(2026, 11, 26), viewModel.uiState.value.entryDate)
+        assertNull(viewModel.uiState.value.error)
     }
 }
