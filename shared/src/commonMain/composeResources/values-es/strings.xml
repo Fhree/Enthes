@@ -123,6 +123,7 @@
     <string name="settings_reminder_time_tap_to_change">Toca para elegir la hora</string>
     <string name="settings_reminder_time_disabled_hint">Activa el recordatorio para elegir una hora</string>
     <string name="settings_reminder_time_picker_title">Seleccionar hora del recordatorio</string>
+    <string name="settings_reminder_permission_denied">Las notificaciones están bloqueadas. Actívalas en los ajustes del sistema para usar los recordatorios diarios.</string>
     <string name="settings_section_data_backup">Datos y copias de seguridad</string>
     <string name="settings_backup_title">Copia de seguridad local (JSON)</string>
     <string name="settings_backup_subtitle">Exporta tu historial a un archivo JSON o restaura una copia anterior. Tus datos de salud nunca salen de tu dispositivo.</string>

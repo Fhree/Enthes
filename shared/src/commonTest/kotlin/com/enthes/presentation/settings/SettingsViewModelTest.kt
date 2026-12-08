@@ -471,6 +471,41 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun onReminderPermissionDeniedRevertsToggleCancelsSchedulerAndShowsFeedback() = runTest(testDispatcher) {
+        val repository = FakeUserPreferencesRepository(
+            initialPreferences = UserPreferences(
+                reminder = ReminderConfig(enabled = true, hour = 20, minute = 0),
+            ),
+        )
+        val scheduler = FakeDailyReminderScheduler()
+        val viewModel = createViewModel(
+            preferencesRepository = repository,
+            dailyReminderScheduler = scheduler,
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsEvent.OnReminderPermissionDenied)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.preferences.reminder.enabled)
+        assertFalse(repository.preferences.first().reminder.enabled)
+        assertTrue(viewModel.uiState.value.showNotificationPermissionDenied)
+        assertEquals(
+            listOf<FakeDailyReminderScheduler.Call>(FakeDailyReminderScheduler.Call.Cancel),
+            scheduler.calls,
+        )
+
+        viewModel.onEvent(SettingsEvent.OnDismissReminderPermissionFeedback)
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.showNotificationPermissionDenied)
+    }
+
+    @Test
     fun formatReminderTimePadsSingleDigitHoursAndMinutes() {
         assertEquals("00:00", formatReminderTime(hour = 0, minute = 0))
         assertEquals("08:05", formatReminderTime(hour = 8, minute = 5))

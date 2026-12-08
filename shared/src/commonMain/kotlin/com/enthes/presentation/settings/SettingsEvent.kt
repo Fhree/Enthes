@@ -9,6 +9,8 @@ sealed interface SettingsEvent {
     data class OnSelectThemeMode(val themeMode: ThemeMode) : SettingsEvent
     data class OnSelectLanguage(val language: AppLanguage) : SettingsEvent
     data class OnToggleReminder(val enabled: Boolean) : SettingsEvent
+    data object OnReminderPermissionDenied : SettingsEvent
+    data object OnDismissReminderPermissionFeedback : SettingsEvent
     data class OnUpdateReminderTime(val hour: Int, val minute: Int) : SettingsEvent
     data object OnExportBackupClick : SettingsEvent
     data object OnImportBackupClick : SettingsEvent

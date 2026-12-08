@@ -41,6 +41,7 @@ class SettingsViewModel(
 ) : ViewModel() {
 
     private val backupState = MutableStateFlow(BackupUiState())
+    private val showNotificationPermissionDenied = MutableStateFlow(false)
 
     private val _effects = Channel<SettingsEffect>(Channel.BUFFERED)
     val effects: Flow<SettingsEffect> = _effects.receiveAsFlow()
@@ -48,12 +49,14 @@ class SettingsViewModel(
     val uiState: StateFlow<SettingsUiState> = combine(
         repository.preferences,
         backupState,
-    ) { preferences, backup ->
+        showNotificationPermissionDenied,
+    ) { preferences, backup, permissionDenied ->
         SettingsUiState(
             preferences = preferences,
             isLoading = false,
             isBackupInProgress = backup.isInProgress,
             backupFeedback = backup.feedback,
+            showNotificationPermissionDenied = permissionDenied,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -75,6 +78,10 @@ class SettingsViewModel(
                 }
             }
             is SettingsEvent.OnToggleReminder -> toggleReminder(event.enabled)
+            SettingsEvent.OnReminderPermissionDenied -> handleReminderPermissionDenied()
+            SettingsEvent.OnDismissReminderPermissionFeedback -> {
+                showNotificationPermissionDenied.value = false
+            }
             is SettingsEvent.OnUpdateReminderTime -> updateReminderTime(
                 hour = event.hour,
                 minute = event.minute,
@@ -94,6 +101,7 @@ class SettingsViewModel(
             val updatedReminder = repository.preferences.first().reminder.copy(enabled = enabled)
             repository.setReminder(updatedReminder)
             if (updatedReminder.enabled) {
+                showNotificationPermissionDenied.value = false
                 dailyReminderScheduler.scheduleDaily(
                     hour = updatedReminder.hour,
                     minute = updatedReminder.minute,
@@ -101,6 +109,17 @@ class SettingsViewModel(
             } else {
                 dailyReminderScheduler.cancel()
             }
+        }
+    }
+
+    private fun handleReminderPermissionDenied() {
+        viewModelScope.launch {
+            val currentReminder = repository.preferences.first().reminder
+            if (currentReminder.enabled) {
+                repository.setReminder(currentReminder.copy(enabled = false))
+                dailyReminderScheduler.cancel()
+            }
+            showNotificationPermissionDenied.value = true
         }
     }
 
