@@ -16,6 +16,9 @@ import com.enthes.domain.repository.DiseaseActivityRepository
 import com.enthes.domain.repository.UserPreferencesRepository
 import com.enthes.presentation.checkin.CheckinWizardViewModel
 import com.enthes.presentation.dashboard.DashboardViewModel
+import com.enthes.presentation.locale.AppLocaleController
+import com.enthes.presentation.locale.FakeAppLocaleController
+import com.enthes.presentation.settings.SettingsEvent
 import com.enthes.presentation.settings.SettingsViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +28,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import org.koin.core.context.startKoin
@@ -40,20 +46,25 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class KoinModuleTest : KoinTest {
 
+    private lateinit var mainDispatcher: TestDispatcher
     private lateinit var sqlDriver: SqlDriver
     private lateinit var preferencesScope: CoroutineScope
+    private lateinit var fakeAppLocaleController: FakeAppLocaleController
 
     @BeforeTest
     fun setUp() {
-        Dispatchers.setMain(StandardTestDispatcher())
+        mainDispatcher = StandardTestDispatcher()
+        Dispatchers.setMain(mainDispatcher)
         sqlDriver = createInMemorySqlDriver()
         preferencesScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        fakeAppLocaleController = FakeAppLocaleController()
         startKoin {
             modules(
                 dataModule,
@@ -64,6 +75,7 @@ class KoinModuleTest : KoinTest {
                     single<DataStore<Preferences>> {
                         createTestPreferencesDataStore(preferencesScope)
                     }
+                    single<AppLocaleController> { fakeAppLocaleController }
                 },
             )
         }
@@ -145,10 +157,24 @@ class KoinModuleTest : KoinTest {
     fun testKoinResolvesSettingsViewModelAndBackupUseCases() {
         val exportUseCase = get<ExportBackupJsonUseCase>()
         val importUseCase = get<ImportBackupJsonUseCase>()
+        val localeController = get<AppLocaleController>()
         val viewModel = get<SettingsViewModel>()
 
         assertNotNull(exportUseCase)
         assertNotNull(importUseCase)
+        assertSame(fakeAppLocaleController, localeController)
         assertNotNull(viewModel)
+    }
+
+    @Test
+    fun testKoinWiresAppLocaleControllerIntoSettingsViewModel() = runTest(mainDispatcher) {
+        val repository = get<UserPreferencesRepository>()
+        val viewModel = get<SettingsViewModel>()
+
+        viewModel.onEvent(SettingsEvent.OnSelectLanguage(AppLanguage.SPANISH))
+        advanceUntilIdle()
+
+        assertEquals(AppLanguage.SPANISH, repository.preferences.first().language)
+        assertEquals(listOf(AppLanguage.SPANISH), fakeAppLocaleController.appliedLanguages)
     }
 }

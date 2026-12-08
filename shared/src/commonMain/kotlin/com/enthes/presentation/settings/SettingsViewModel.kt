@@ -9,6 +9,7 @@ import com.enthes.domain.backup.ImportBackupJsonUseCase
 import com.enthes.domain.repository.UserPreferencesRepository
 import com.enthes.presentation.backup.BackupFileReadResult
 import com.enthes.presentation.backup.BackupFileWriteResult
+import com.enthes.presentation.locale.AppLocaleController
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,7 @@ private data class BackupUiState(
 
 class SettingsViewModel(
     private val repository: UserPreferencesRepository,
+    private val appLocaleController: AppLocaleController,
     private val exportBackupJsonUseCase: ExportBackupJsonUseCase,
     private val importBackupJsonUseCase: ImportBackupJsonUseCase,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
@@ -61,6 +63,12 @@ class SettingsViewModel(
             is SettingsEvent.OnSelectThemeMode -> {
                 viewModelScope.launch {
                     repository.setThemeMode(event.themeMode)
+                }
+            }
+            is SettingsEvent.OnSelectLanguage -> {
+                viewModelScope.launch {
+                    repository.setLanguage(event.language)
+                    appLocaleController.applyLanguage(event.language)
                 }
             }
             SettingsEvent.OnExportBackupClick -> startExport()
