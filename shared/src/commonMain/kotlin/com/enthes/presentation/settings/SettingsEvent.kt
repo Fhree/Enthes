@@ -1,11 +1,13 @@
 package com.enthes.presentation.settings
 
+import com.enthes.domain.model.AppLanguage
 import com.enthes.domain.model.ThemeMode
 import com.enthes.presentation.backup.BackupFileReadResult
 import com.enthes.presentation.backup.BackupFileWriteResult
 
 sealed interface SettingsEvent {
     data class OnSelectThemeMode(val themeMode: ThemeMode) : SettingsEvent
+    data class OnSelectLanguage(val language: AppLanguage) : SettingsEvent
     data object OnExportBackupClick : SettingsEvent
     data object OnImportBackupClick : SettingsEvent
     data class OnExportWriteResult(val result: BackupFileWriteResult) : SettingsEvent

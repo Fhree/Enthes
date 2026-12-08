@@ -12,6 +12,7 @@ val presentationModule = module {
     viewModel {
         SettingsViewModel(
             repository = get(),
+            appLocaleController = get(),
             exportBackupJsonUseCase = get(),
             importBackupJsonUseCase = get(),
         )
