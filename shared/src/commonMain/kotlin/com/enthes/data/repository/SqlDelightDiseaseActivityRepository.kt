@@ -34,6 +34,10 @@ class SqlDelightDiseaseActivityRepository(
         queries.selectById(id).executeAsOneOrNull()?.toDomain()
     }
 
+    override suspend fun hasActivityForDate(date: LocalDate): Boolean = withContext(Dispatchers.IO) {
+        queries.selectByEntryDate(date.toString()).executeAsOneOrNull() != null
+    }
+
     override suspend fun insertActivity(activity: DiseaseActivity): Result<Unit> =
         executeActivityWrite(activity.entryDate) {
             queries.insertDiseaseActivity(activity)

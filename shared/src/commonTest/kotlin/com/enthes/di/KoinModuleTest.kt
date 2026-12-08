@@ -12,6 +12,8 @@ import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.ReminderConfig
 import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
+import com.enthes.domain.reminder.DailyReminderScheduler
+import com.enthes.domain.reminder.ShouldShowDailyReminderUseCase
 import com.enthes.domain.repository.DiseaseActivityRepository
 import com.enthes.domain.repository.UserPreferencesRepository
 import com.enthes.presentation.checkin.CheckinWizardViewModel
@@ -176,5 +178,14 @@ class KoinModuleTest : KoinTest {
 
         assertEquals(AppLanguage.SPANISH, repository.preferences.first().language)
         assertEquals(listOf(AppLanguage.SPANISH), fakeAppLocaleController.appliedLanguages)
+    }
+
+    @Test
+    fun testKoinResolvesReminderUseCaseAndScheduler() {
+        val useCase = get<ShouldShowDailyReminderUseCase>()
+        val scheduler = get<DailyReminderScheduler>()
+
+        assertNotNull(useCase)
+        assertNotNull(scheduler)
     }
 }
