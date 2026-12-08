@@ -113,11 +113,6 @@ private fun TodayCompletedCard(
     onEditActivity: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val painColor = evaSeverityColorFor(activity.globalPainLevel)
-    val fatigueColor = evaSeverityColorFor(activity.fatigueLevel)
-    val stiffnessOption = stiffnessOptionForMinutes(activity.morningStiffnessMinutes)
-    val stiffnessColor = evaSeverityColorFor(stiffnessOption.severityLevel)
-
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -132,44 +127,7 @@ private fun TodayCompletedCard(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             CompletedCardHeader(hasActiveFlare = activity.hasActiveFlare)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SeverityMetricTile(
-                    label = stringResource(Res.string.today_metric_pain_evn),
-                    value = stringResource(Res.string.metric_eva_value, activity.globalPainLevel),
-                    containerColor = painColor.container,
-                    contentColor = painColor.onContainer,
-                    modifier = Modifier.weight(1f),
-                )
-                SeverityMetricTile(
-                    label = stringResource(Res.string.metric_fatigue),
-                    value = stringResource(Res.string.metric_eva_value, activity.fatigueLevel),
-                    containerColor = fatigueColor.container,
-                    contentColor = fatigueColor.onContainer,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SeverityMetricTile(
-                    label = stringResource(Res.string.today_metric_morning_stiffness),
-                    value = stringResource(stiffnessOption.labelRes()),
-                    containerColor = stiffnessColor.container,
-                    contentColor = stiffnessColor.onContainer,
-                    modifier = Modifier.weight(1f),
-                )
-                FlareStatusTile(
-                    hasActiveFlare = activity.hasActiveFlare,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
+            CompletedMetricsGrid(activity = activity)
             FilledTonalButton(
                 onClick = onEditActivity,
                 modifier = Modifier
@@ -183,6 +141,59 @@ private fun TodayCompletedCard(
                     fontWeight = FontWeight.SemiBold,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun CompletedMetricsGrid(
+    activity: DiseaseActivity,
+    modifier: Modifier = Modifier,
+) {
+    val painColor = evaSeverityColorFor(activity.globalPainLevel)
+    val fatigueColor = evaSeverityColorFor(activity.fatigueLevel)
+    val stiffnessOption = stiffnessOptionForMinutes(activity.morningStiffnessMinutes)
+    val stiffnessColor = evaSeverityColorFor(stiffnessOption.severityLevel)
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SeverityMetricTile(
+                label = stringResource(Res.string.today_metric_pain_evn),
+                value = stringResource(Res.string.metric_eva_value, activity.globalPainLevel),
+                containerColor = painColor.container,
+                contentColor = painColor.onContainer,
+                modifier = Modifier.weight(1f),
+            )
+            SeverityMetricTile(
+                label = stringResource(Res.string.metric_fatigue),
+                value = stringResource(Res.string.metric_eva_value, activity.fatigueLevel),
+                containerColor = fatigueColor.container,
+                contentColor = fatigueColor.onContainer,
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            SeverityMetricTile(
+                label = stringResource(Res.string.today_metric_morning_stiffness),
+                value = stringResource(stiffnessOption.labelRes()),
+                containerColor = stiffnessColor.container,
+                contentColor = stiffnessColor.onContainer,
+                modifier = Modifier.weight(1f),
+            )
+            FlareStatusTile(
+                hasActiveFlare = activity.hasActiveFlare,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }
