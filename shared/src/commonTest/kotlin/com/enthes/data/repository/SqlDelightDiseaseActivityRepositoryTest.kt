@@ -13,6 +13,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -238,5 +239,31 @@ class SqlDelightDiseaseActivityRepositoryTest {
 
         assertTrue(repository.deleteActivity(initial.id).isSuccess)
         assertNull(repository.getActivityById(initial.id))
+    }
+
+    @Test
+    fun hasActivityForDateReturnsTrueOnlyForPersistedDates() = runBlocking {
+        val loggedDate = LocalDate(2026, 12, 8)
+        val missingDate = LocalDate(2026, 12, 9)
+
+        assertFalse(repository.hasActivityForDate(loggedDate))
+        assertFalse(repository.hasActivityForDate(missingDate))
+
+        val activity = DiseaseActivity(
+            id = "date-check-1",
+            entryDate = loggedDate,
+            morningStiffnessMinutes = 15,
+            globalPainLevel = 3,
+            fatigueLevel = 2,
+            hasActiveFlare = false,
+            createdAt = 1710300000000L,
+        )
+        assertTrue(repository.insertActivity(activity).isSuccess)
+
+        assertTrue(repository.hasActivityForDate(loggedDate))
+        assertFalse(repository.hasActivityForDate(missingDate))
+
+        assertTrue(repository.deleteActivity(activity.id).isSuccess)
+        assertFalse(repository.hasActivityForDate(loggedDate))
     }
 }

@@ -26,6 +26,7 @@ private class FailingReadActivityRepository : DiseaseActivityRepository {
     }
 
     override suspend fun getActivityById(id: String): DiseaseActivity? = null
+    override suspend fun hasActivityForDate(date: LocalDate): Boolean = false
     override suspend fun insertActivity(activity: DiseaseActivity): Result<Unit> = Result.success(Unit)
     override suspend fun updateActivity(activity: DiseaseActivity): Result<Unit> = Result.success(Unit)
     override suspend fun deleteActivity(id: String): Result<Unit> = Result.success(Unit)

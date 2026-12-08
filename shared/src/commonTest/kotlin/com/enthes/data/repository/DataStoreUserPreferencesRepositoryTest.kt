@@ -8,11 +8,18 @@ import com.enthes.domain.model.DEFAULT_REMINDER_MINUTE
 import com.enthes.domain.model.ReminderConfig
 import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DataStoreUserPreferencesRepositoryTest {
 
     @Test
@@ -93,5 +100,39 @@ class DataStoreUserPreferencesRepositoryTest {
             ),
             actual.reminder,
         )
+    }
+
+    @Test
+    fun reminderPreferencesPersistAcrossDataStoreRestarts() = runTest {
+        val fileSystem = FakeFileSystem()
+        val fileName = "enthes_restart_test.preferences_pb"
+        val expectedReminder = ReminderConfig(enabled = true, hour = 7, minute = 45)
+
+        val firstScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+        try {
+            val firstStore = createTestPreferencesDataStore(
+                scope = firstScope,
+                name = fileName,
+                fileSystem = fileSystem,
+            )
+            val firstRepository = DataStoreUserPreferencesRepository(firstStore)
+            firstRepository.setReminder(expectedReminder)
+            assertEquals(expectedReminder, firstRepository.preferences.first().reminder)
+        } finally {
+            firstScope.cancel()
+        }
+
+        val restartedScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(testScheduler))
+        try {
+            val restartedStore = createTestPreferencesDataStore(
+                scope = restartedScope,
+                name = fileName,
+                fileSystem = fileSystem,
+            )
+            val restartedRepository = DataStoreUserPreferencesRepository(restartedStore)
+            assertEquals(expectedReminder, restartedRepository.preferences.first().reminder)
+        } finally {
+            restartedScope.cancel()
+        }
     }
 }

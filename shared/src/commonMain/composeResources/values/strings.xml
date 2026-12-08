@@ -113,6 +113,16 @@
     <string name="settings_language_english_description">Use English</string>
     <string name="settings_language_spanish">Español</string>
     <string name="settings_language_spanish_description">Use Spanish</string>
+    <string name="settings_section_daily_reminder">Daily Reminder</string>
+    <string name="settings_reminder_title">Daily check-in reminder</string>
+    <string name="settings_reminder_subtitle">Get a gentle reminder at your chosen time if you have not logged today\'s check-in yet.</string>
+    <string name="settings_reminder_toggle_label">Enable daily reminder</string>
+    <string name="settings_reminder_toggle_enabled_description">Active when today\'s check-in is still pending</string>
+    <string name="settings_reminder_toggle_disabled_description">Daily reminders are turned off</string>
+    <string name="settings_reminder_time_label">Reminder time</string>
+    <string name="settings_reminder_time_tap_to_change">Tap to select time</string>
+    <string name="settings_reminder_time_disabled_hint">Enable reminders to choose a time</string>
+    <string name="settings_reminder_time_picker_title">Select reminder time</string>
     <string name="settings_section_data_backup">Data &amp; Backup</string>
     <string name="settings_backup_title">Local JSON Backup</string>
     <string name="settings_backup_subtitle">Export your history to a JSON file or restore from an existing backup. Your health data never leaves your device.</string>

@@ -24,10 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.enthes.domain.model.ReminderConfig
 import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
 import com.enthes.presentation.backup.rememberBackupFilePicker
 import com.enthes.presentation.settings.components.AppearanceSectionCard
+import com.enthes.presentation.settings.components.DailyReminderSectionCard
 import com.enthes.presentation.settings.components.DataAndBackupSectionCard
 import com.enthes.presentation.settings.components.LanguageSectionCard
 import com.enthes.presentation.settings.components.toDisplayMessage
@@ -145,6 +147,15 @@ private fun SettingsSectionsList(
                 onEvent(SettingsEvent.OnSelectLanguage(language))
             },
         )
+        DailyReminderSectionCard(
+            reminder = state.preferences.reminder,
+            onToggleReminder = { enabled ->
+                onEvent(SettingsEvent.OnToggleReminder(enabled))
+            },
+            onUpdateReminderTime = { hour, minute ->
+                onEvent(SettingsEvent.OnUpdateReminderTime(hour = hour, minute = minute))
+            },
+        )
         DataAndBackupSectionCard(
             isBackupInProgress = state.isBackupInProgress,
             onExportBackupClick = {
@@ -192,7 +203,10 @@ private fun SettingsContentDarkPreview() {
     EnthesTheme(darkTheme = true) {
         SettingsContent(
             state = SettingsUiState(
-                preferences = UserPreferences(themeMode = ThemeMode.DARK),
+                preferences = UserPreferences(
+                    themeMode = ThemeMode.DARK,
+                    reminder = ReminderConfig(enabled = true, hour = 20, minute = 0),
+                ),
                 isLoading = false,
             ),
             onEvent = {},

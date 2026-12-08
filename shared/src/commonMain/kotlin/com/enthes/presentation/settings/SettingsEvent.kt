@@ -8,6 +8,8 @@ import com.enthes.presentation.backup.BackupFileWriteResult
 sealed interface SettingsEvent {
     data class OnSelectThemeMode(val themeMode: ThemeMode) : SettingsEvent
     data class OnSelectLanguage(val language: AppLanguage) : SettingsEvent
+    data class OnToggleReminder(val enabled: Boolean) : SettingsEvent
+    data class OnUpdateReminderTime(val hour: Int, val minute: Int) : SettingsEvent
     data object OnExportBackupClick : SettingsEvent
     data object OnImportBackupClick : SettingsEvent
     data class OnExportWriteResult(val result: BackupFileWriteResult) : SettingsEvent

@@ -21,6 +21,12 @@ SELECT *
 FROM historic_disease_activity
 WHERE id = ?;
 
+-- Returns a single daily record by entry_date (ISO-8601 YYYY-MM-DD)
+selectByEntryDate:
+SELECT *
+FROM historic_disease_activity
+WHERE entry_date = ?;
+
 -- Add new daily data
 insertDiseaseActivity:
 INSERT INTO historic_disease_activity (

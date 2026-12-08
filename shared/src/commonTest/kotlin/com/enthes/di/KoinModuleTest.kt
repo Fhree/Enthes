@@ -12,6 +12,9 @@ import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.ReminderConfig
 import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
+import com.enthes.domain.reminder.DailyReminderScheduler
+import com.enthes.domain.reminder.FakeDailyReminderScheduler
+import com.enthes.domain.reminder.ShouldShowDailyReminderUseCase
 import com.enthes.domain.repository.DiseaseActivityRepository
 import com.enthes.domain.repository.UserPreferencesRepository
 import com.enthes.presentation.checkin.CheckinWizardViewModel
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -63,7 +67,7 @@ class KoinModuleTest : KoinTest {
         mainDispatcher = StandardTestDispatcher()
         Dispatchers.setMain(mainDispatcher)
         sqlDriver = createInMemorySqlDriver()
-        preferencesScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        preferencesScope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher(mainDispatcher.scheduler))
         fakeAppLocaleController = FakeAppLocaleController()
         startKoin {
             modules(
@@ -176,5 +180,40 @@ class KoinModuleTest : KoinTest {
 
         assertEquals(AppLanguage.SPANISH, repository.preferences.first().language)
         assertEquals(listOf(AppLanguage.SPANISH), fakeAppLocaleController.appliedLanguages)
+    }
+
+    @Test
+    fun testKoinResolvesReminderUseCaseAndScheduler() {
+        val useCase = get<ShouldShowDailyReminderUseCase>()
+        val scheduler = get<DailyReminderScheduler>()
+
+        assertNotNull(useCase)
+        assertNotNull(scheduler)
+    }
+
+    @Test
+    fun testKoinWiresDailyReminderSchedulerIntoSettingsViewModel() = runTest(mainDispatcher) {
+        val fakeScheduler = FakeDailyReminderScheduler()
+        getKoin().declare<DailyReminderScheduler>(fakeScheduler)
+
+        val repository = get<UserPreferencesRepository>()
+        val viewModel = get<SettingsViewModel>()
+
+        viewModel.onEvent(SettingsEvent.OnToggleReminder(enabled = true))
+        advanceUntilIdle()
+        viewModel.onEvent(SettingsEvent.OnUpdateReminderTime(hour = 19, minute = 30))
+        advanceUntilIdle()
+
+        assertEquals(
+            ReminderConfig(enabled = true, hour = 19, minute = 30),
+            repository.preferences.first().reminder,
+        )
+        assertEquals(
+            listOf<FakeDailyReminderScheduler.Call>(
+                FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 20, minute = 0),
+                FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 19, minute = 30),
+            ),
+            fakeScheduler.calls,
+        )
     }
 }

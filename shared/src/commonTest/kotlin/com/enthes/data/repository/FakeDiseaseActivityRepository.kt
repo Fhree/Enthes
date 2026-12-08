@@ -6,6 +6,7 @@ import com.enthes.domain.repository.DiseaseActivityRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.datetime.LocalDate
 
 class FakeDiseaseActivityRepository(
     initialActivities: List<DiseaseActivity> = emptyList(),
@@ -25,6 +26,9 @@ class FakeDiseaseActivityRepository(
 
     override suspend fun getActivityById(id: String): DiseaseActivity? =
         existingActivities.firstOrNull { it.id == id }
+
+    override suspend fun hasActivityForDate(date: LocalDate): Boolean =
+        existingActivities.any { it.entryDate == date }
 
     override suspend fun insertActivity(activity: DiseaseActivity): Result<Unit> = when {
         shouldFailOnInsert -> Result.failure(failureException)
