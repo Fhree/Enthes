@@ -266,4 +266,33 @@ class DailyReminderExecutionTest {
             )
         }
     }
+
+    @Test
+    fun acceptedBroadcastActionsMatchSystemRescheduleEvents() {
+        val accepted = listOf(
+            REMINDER_ACTION_BOOT_COMPLETED,
+            REMINDER_ACTION_TIMEZONE_CHANGED,
+            REMINDER_ACTION_TIME_CHANGED,
+            REMINDER_ACTION_MY_PACKAGE_REPLACED,
+        )
+
+        accepted.forEach { action ->
+            assertTrue(shouldRescheduleReminderForAction(action))
+        }
+    }
+
+    @Test
+    fun unrecognizedOrNullBroadcastActionsAreIgnored() {
+        val ignored = listOf(
+            null,
+            "",
+            "android.intent.action.AIRPLANE_MODE",
+            "android.intent.action.DATE_CHANGED",
+            "com.enthes.UNRECOGNIZED",
+        )
+
+        ignored.forEach { action ->
+            assertTrue(!shouldRescheduleReminderForAction(action))
+        }
+    }
 }

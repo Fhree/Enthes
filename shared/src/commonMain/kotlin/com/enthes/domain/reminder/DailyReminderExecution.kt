@@ -7,6 +7,21 @@ import kotlin.coroutines.cancellation.CancellationException
 
 const val DEFAULT_REMINDER_MAX_RETRY_ATTEMPTS = 3
 
+const val REMINDER_ACTION_BOOT_COMPLETED = "android.intent.action.BOOT_COMPLETED"
+const val REMINDER_ACTION_TIMEZONE_CHANGED = "android.intent.action.TIMEZONE_CHANGED"
+const val REMINDER_ACTION_TIME_CHANGED = "android.intent.action.TIME_SET"
+const val REMINDER_ACTION_MY_PACKAGE_REPLACED = "android.intent.action.MY_PACKAGE_REPLACED"
+
+val REMINDER_RESCHEDULE_ACTIONS: Set<String> = setOf(
+    REMINDER_ACTION_BOOT_COMPLETED,
+    REMINDER_ACTION_TIMEZONE_CHANGED,
+    REMINDER_ACTION_TIME_CHANGED,
+    REMINDER_ACTION_MY_PACKAGE_REPLACED,
+)
+
+fun shouldRescheduleReminderForAction(action: String?): Boolean =
+    action != null && action in REMINDER_RESCHEDULE_ACTIONS
+
 enum class DailyReminderWorkOutcome {
     SUCCESS,
     RETRY,
