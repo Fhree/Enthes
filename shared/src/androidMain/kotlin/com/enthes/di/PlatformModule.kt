@@ -6,6 +6,8 @@ import com.enthes.domain.reminder.DailyReminderScheduler
 import com.enthes.presentation.locale.AppLocaleController
 import com.enthes.presentation.locale.PlatformAppLocaleController
 import com.enthes.reminder.AndroidDailyReminderScheduler
+import com.enthes.reminder.DailyReminderNotifier
+import com.enthes.reminder.NoOpDailyReminderNotifier
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -14,6 +16,7 @@ actual val platformModule: Module = module {
     single { DatabaseDriverFactory(androidContext()) }
     single { PreferencesDataStoreFactory(androidContext()) }
     single<AppLocaleController> { PlatformAppLocaleController(androidContext()) }
+    single<DailyReminderNotifier> { NoOpDailyReminderNotifier() }
     single<DailyReminderScheduler> {
         AndroidDailyReminderScheduler(
             context = androidContext(),
