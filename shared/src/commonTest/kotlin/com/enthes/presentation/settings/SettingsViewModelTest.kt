@@ -14,6 +14,8 @@ import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
 import com.enthes.presentation.backup.BackupFileReadResult
 import com.enthes.presentation.backup.BackupFileWriteResult
+import com.enthes.presentation.locale.FakeAppLocaleController
+import com.enthes.presentation.locale.toLanguageTagOrNull
 import com.enthes.presentation.theme.isDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -137,6 +139,60 @@ class SettingsViewModelTest {
 
         assertEquals(initial.copy(themeMode = ThemeMode.SYSTEM), viewModel.uiState.value.preferences)
         assertEquals(ThemeMode.SYSTEM, repository.preferences.first().themeMode)
+    }
+
+    @Test
+    fun onSelectLanguagePersistsPreferenceAndInvokesLocaleControllerForAllLanguages() = runTest(testDispatcher) {
+        val initial = UserPreferences(
+            themeMode = ThemeMode.DARK,
+            language = AppLanguage.SYSTEM,
+            reminder = ReminderConfig(enabled = true, hour = 21, minute = 15),
+        )
+        val repository = FakeUserPreferencesRepository(initialPreferences = initial)
+        val localeController = FakeAppLocaleController()
+        val viewModel = createViewModel(
+            preferencesRepository = repository,
+            appLocaleController = localeController,
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsEvent.OnSelectLanguage(AppLanguage.ENGLISH))
+        advanceUntilIdle()
+
+        assertEquals(initial.copy(language = AppLanguage.ENGLISH), viewModel.uiState.value.preferences)
+        assertEquals(AppLanguage.ENGLISH, repository.preferences.first().language)
+        assertEquals(listOf(AppLanguage.ENGLISH), localeController.appliedLanguages)
+
+        viewModel.onEvent(SettingsEvent.OnSelectLanguage(AppLanguage.SPANISH))
+        advanceUntilIdle()
+
+        assertEquals(initial.copy(language = AppLanguage.SPANISH), viewModel.uiState.value.preferences)
+        assertEquals(AppLanguage.SPANISH, repository.preferences.first().language)
+        assertEquals(
+            listOf(AppLanguage.ENGLISH, AppLanguage.SPANISH),
+            localeController.appliedLanguages,
+        )
+
+        viewModel.onEvent(SettingsEvent.OnSelectLanguage(AppLanguage.SYSTEM))
+        advanceUntilIdle()
+
+        assertEquals(initial.copy(language = AppLanguage.SYSTEM), viewModel.uiState.value.preferences)
+        assertEquals(AppLanguage.SYSTEM, repository.preferences.first().language)
+        assertEquals(
+            listOf(AppLanguage.ENGLISH, AppLanguage.SPANISH, AppLanguage.SYSTEM),
+            localeController.appliedLanguages,
+        )
+    }
+
+    @Test
+    fun appLanguageMapsToExpectedLanguageTags() {
+        assertNull(AppLanguage.SYSTEM.toLanguageTagOrNull())
+        assertEquals("en", AppLanguage.ENGLISH.toLanguageTagOrNull())
+        assertEquals("es", AppLanguage.SPANISH.toLanguageTagOrNull())
     }
 
     @Test
@@ -331,8 +387,10 @@ class SettingsViewModelTest {
     private fun createViewModel(
         preferencesRepository: FakeUserPreferencesRepository = FakeUserPreferencesRepository(),
         activityRepository: FakeDiseaseActivityRepository = FakeDiseaseActivityRepository(),
+        appLocaleController: FakeAppLocaleController = FakeAppLocaleController(),
     ): SettingsViewModel = SettingsViewModel(
         repository = preferencesRepository,
+        appLocaleController = appLocaleController,
         exportBackupJsonUseCase = ExportBackupJsonUseCase(
             repository = activityRepository,
             clock = fixedClock,
