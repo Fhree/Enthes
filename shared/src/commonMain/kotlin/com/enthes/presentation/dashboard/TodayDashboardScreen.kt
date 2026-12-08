@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.enthes.domain.dashboard.DailyPulsePoint
 import com.enthes.domain.dashboard.PainZoneCount
@@ -44,6 +45,11 @@ fun TodayDashboardScreen(
     modifier: Modifier = Modifier,
     viewModel: TodayDashboardViewModel = koinViewModel(),
 ) {
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshToday()
+        onPauseOrDispose {}
+    }
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     TodayDashboardContent(

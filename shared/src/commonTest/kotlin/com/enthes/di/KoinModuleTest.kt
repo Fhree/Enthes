@@ -181,6 +181,14 @@ class KoinModuleTest : KoinTest {
         assertEquals(today, ready.summary.todayDate)
         assertEquals(todayActivity, ready.summary.todayActivity)
         assertEquals(7, ready.summary.last7Days.size)
+
+        viewModel.refreshToday()
+        advanceUntilIdle()
+        val refreshed = viewModel.uiState
+            .filterIsInstance<TodayDashboardUiState.Ready>()
+            .first()
+        assertEquals(today, refreshed.summary.todayDate)
+        assertEquals(todayActivity, refreshed.summary.todayActivity)
     }
 
     @Test

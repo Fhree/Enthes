@@ -25,7 +25,7 @@ class CheckinWizardViewModel(
     private val repository: DiseaseActivityRepository,
     private val clock: Clock,
     activityId: String? = null,
-    private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    private val timeZoneProvider: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val idGenerator: () -> String = ::generateActivityId,
 ) : ViewModel() {
 
@@ -33,7 +33,7 @@ class CheckinWizardViewModel(
 
     private val _uiState = MutableStateFlow(
         CheckinWizardUiState(
-            today = clock.todayIn(timeZone),
+            today = clock.todayIn(timeZoneProvider()),
             currentStep = if (activityId != null) {
                 CheckinWizardStep.SUMMARY
             } else {
@@ -204,7 +204,7 @@ class CheckinWizardViewModel(
     }
 
     private fun selectDate(date: LocalDate) {
-        val currentToday = clock.todayIn(timeZone)
+        val currentToday = clock.todayIn(timeZoneProvider())
         if (date > currentToday) {
             _uiState.update {
                 it.copy(
@@ -225,7 +225,7 @@ class CheckinWizardViewModel(
 
     private fun saveCheckin() {
         val state = _uiState.value
-        val currentToday = clock.todayIn(timeZone)
+        val currentToday = clock.todayIn(timeZoneProvider())
         val activity = buildActivityToPersist(state)
         when {
             state.isSaving || activity == null -> Unit

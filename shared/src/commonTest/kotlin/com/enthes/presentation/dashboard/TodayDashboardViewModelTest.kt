@@ -30,6 +30,10 @@ private class FixedTodayClock(private val instant: Instant) : Clock {
     override fun now(): Instant = instant
 }
 
+private class MutableTodayClock(var currentInstant: Instant) : Clock {
+    override fun now(): Instant = currentInstant
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayDashboardViewModelTest {
 
@@ -52,7 +56,7 @@ class TodayDashboardViewModelTest {
             repository = repository,
             buildTodayDashboardSummaryUseCase = BuildTodayDashboardSummaryUseCase(),
             clock = FixedTodayClock(Instant.parse("2026-12-08T10:00:00Z")),
-            timeZone = TimeZone.UTC,
+            timeZoneProvider = { TimeZone.UTC },
         )
 
         assertEquals(TodayDashboardUiState.Loading, viewModel.uiState.value)
@@ -181,7 +185,7 @@ class TodayDashboardViewModelTest {
             repository = repository,
             buildTodayDashboardSummaryUseCase = BuildTodayDashboardSummaryUseCase(),
             clock = FixedTodayClock(lateUtcInstant),
-            timeZone = madridTimeZone,
+            timeZoneProvider = { madridTimeZone },
         )
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
@@ -212,6 +216,69 @@ class TodayDashboardViewModelTest {
         assertEquals(2, afterTodayEntry.summary.last7Days.last().painLevel)
     }
 
+    @Test
+    fun refreshTodayShiftsWindowAndTodayActivityAcrossMidnightAndTimezoneChange() = runTest(testDispatcher) {
+        val mutableClock = MutableTodayClock(Instant.parse("2026-12-08T22:30:00Z"))
+        var currentTimeZone: TimeZone = TimeZone.UTC
+        val dec8Activity = activity(
+            id = "dec-8",
+            date = LocalDate(2026, 12, 8),
+            pain = 4,
+            fatigue = 3,
+            flare = false,
+            painZones = setOf(PainZone.LUMBAR),
+        )
+        val dec9Activity = activity(
+            id = "dec-9",
+            date = LocalDate(2026, 12, 9),
+            pain = 7,
+            fatigue = 6,
+            flare = true,
+            painZones = setOf(PainZone.CERVICAL),
+        )
+        val repository = FakeDiseaseActivityRepository(initialActivities = listOf(dec8Activity, dec9Activity))
+        val viewModel = TodayDashboardViewModel(
+            repository = repository,
+            buildTodayDashboardSummaryUseCase = BuildTodayDashboardSummaryUseCase(),
+            clock = mutableClock,
+            timeZoneProvider = { currentTimeZone },
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        advanceUntilIdle()
+
+        val initial = assertIs<TodayDashboardUiState.Ready>(viewModel.uiState.value)
+        assertEquals(LocalDate(2026, 12, 8), initial.summary.todayDate)
+        assertEquals(dec8Activity, initial.summary.todayActivity)
+        assertEquals(LocalDate(2026, 12, 2), initial.summary.last7Days.first().date)
+        assertEquals(LocalDate(2026, 12, 8), initial.summary.last7Days.last().date)
+
+        // Switching timezone from UTC to Europe/Madrid at 23:30 UTC moves local date to Dec 9.
+        mutableClock.currentInstant = Instant.parse("2026-12-08T23:30:00Z")
+        currentTimeZone = TimeZone.of("Europe/Madrid")
+        viewModel.refreshToday()
+        advanceUntilIdle()
+
+        val afterTimezoneShift = assertIs<TodayDashboardUiState.Ready>(viewModel.uiState.value)
+        assertEquals(LocalDate(2026, 12, 9), afterTimezoneShift.summary.todayDate)
+        assertEquals(dec9Activity, afterTimezoneShift.summary.todayActivity)
+        assertEquals(LocalDate(2026, 12, 3), afterTimezoneShift.summary.last7Days.first().date)
+        assertEquals(LocalDate(2026, 12, 9), afterTimezoneShift.summary.last7Days.last().date)
+
+        // Advancing across the next midnight without any DB write clears todayActivity for Dec 10.
+        mutableClock.currentInstant = Instant.parse("2026-12-09T23:30:00Z")
+        viewModel.refreshToday()
+        advanceUntilIdle()
+
+        val afterNextMidnight = assertIs<TodayDashboardUiState.Ready>(viewModel.uiState.value)
+        assertEquals(LocalDate(2026, 12, 10), afterNextMidnight.summary.todayDate)
+        assertNull(afterNextMidnight.summary.todayActivity)
+        assertEquals(LocalDate(2026, 12, 4), afterNextMidnight.summary.last7Days.first().date)
+        assertEquals(LocalDate(2026, 12, 10), afterNextMidnight.summary.last7Days.last().date)
+    }
+
     private fun createViewModel(
         repository: FakeDiseaseActivityRepository,
         instant: Instant,
@@ -220,7 +287,7 @@ class TodayDashboardViewModelTest {
         repository = repository,
         buildTodayDashboardSummaryUseCase = BuildTodayDashboardSummaryUseCase(),
         clock = FixedTodayClock(instant),
-        timeZone = timeZone,
+        timeZoneProvider = { timeZone },
     )
 
     private fun activity(
