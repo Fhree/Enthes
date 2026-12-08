@@ -7,6 +7,7 @@ import com.enthes.data.preferences.createTestPreferencesDataStore
 import com.enthes.database.createInMemorySqlDriver
 import com.enthes.domain.backup.ExportBackupJsonUseCase
 import com.enthes.domain.backup.ImportBackupJsonUseCase
+import com.enthes.domain.dashboard.BuildTodayDashboardSummaryUseCase
 import com.enthes.domain.model.AppLanguage
 import com.enthes.domain.model.DiseaseActivity
 import com.enthes.domain.model.ReminderConfig
@@ -19,6 +20,8 @@ import com.enthes.domain.repository.DiseaseActivityRepository
 import com.enthes.domain.repository.UserPreferencesRepository
 import com.enthes.presentation.checkin.CheckinWizardViewModel
 import com.enthes.presentation.dashboard.DashboardViewModel
+import com.enthes.presentation.dashboard.TodayDashboardUiState
+import com.enthes.presentation.dashboard.TodayDashboardViewModel
 import com.enthes.presentation.locale.AppLocaleController
 import com.enthes.presentation.locale.FakeAppLocaleController
 import com.enthes.presentation.settings.SettingsEvent
@@ -28,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -38,6 +42,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.core.parameter.parametersOf
@@ -144,6 +150,37 @@ class KoinModuleTest : KoinTest {
     fun testKoinResolvesDashboardViewModel() {
         val viewModel = get<DashboardViewModel>()
         assertNotNull(viewModel)
+    }
+
+    @Test
+    fun testKoinResolvesAndWiresTodayDashboardViewModel() = runTest(mainDispatcher) {
+        val useCase = get<BuildTodayDashboardSummaryUseCase>()
+        val repository = get<DiseaseActivityRepository>()
+        val clock = get<Clock>()
+
+        val today = clock.todayIn(TimeZone.currentSystemDefault())
+        val todayActivity = DiseaseActivity(
+            id = "today-di-1",
+            entryDate = today,
+            morningStiffnessMinutes = 15,
+            globalPainLevel = 3,
+            fatigueLevel = 2,
+            hasActiveFlare = false,
+            createdAt = 1710000000000L,
+        )
+        assertTrue(repository.insertActivity(todayActivity).isSuccess)
+
+        val viewModel = get<TodayDashboardViewModel>()
+        assertNotNull(useCase)
+        assertNotNull(viewModel)
+
+        val ready = viewModel.uiState
+            .filterIsInstance<TodayDashboardUiState.Ready>()
+            .first()
+
+        assertEquals(today, ready.summary.todayDate)
+        assertEquals(todayActivity, ready.summary.todayActivity)
+        assertEquals(7, ready.summary.last7Days.size)
     }
 
     @Test
