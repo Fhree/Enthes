@@ -104,6 +104,15 @@
     <string name="settings_theme_light_description">Usar siempre el tema claro</string>
     <string name="settings_theme_dark">Oscuro</string>
     <string name="settings_theme_dark_description">Usar siempre el tema oscuro</string>
+    <string name="settings_section_language">Idioma</string>
+    <string name="settings_language_title">Idioma de la aplicación</string>
+    <string name="settings_language_subtitle">Elige el idioma que se usará en Enthes.</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_language_system_description">Sigue el idioma de tu dispositivo</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_english_description">Usar inglés</string>
+    <string name="settings_language_spanish">Español</string>
+    <string name="settings_language_spanish_description">Usar español</string>
     <string name="settings_section_data_backup">Datos y copias de seguridad</string>
     <string name="settings_backup_title">Copia de seguridad local (JSON)</string>
     <string name="settings_backup_subtitle">Exporta tu historial a un archivo JSON o restaura una copia anterior. Tus datos de salud nunca salen de tu dispositivo.</string>

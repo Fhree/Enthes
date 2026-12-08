@@ -104,6 +104,15 @@
     <string name="settings_theme_light_description">Always use the light theme</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_dark_description">Always use the dark theme</string>
+    <string name="settings_section_language">Language</string>
+    <string name="settings_language_title">App language</string>
+    <string name="settings_language_subtitle">Choose the language used across Enthes.</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_system_description">Follows your device language</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_english_description">Use English</string>
+    <string name="settings_language_spanish">Español</string>
+    <string name="settings_language_spanish_description">Use Spanish</string>
     <string name="settings_section_data_backup">Data &amp; Backup</string>
     <string name="settings_backup_title">Local JSON Backup</string>
     <string name="settings_backup_subtitle">Export your history to a JSON file or restore from an existing backup. Your health data never leaves your device.</string>

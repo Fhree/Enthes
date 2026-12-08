@@ -45,6 +45,7 @@ import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
 import com.enthes.presentation.backup.rememberBackupFilePicker
 import com.enthes.presentation.settings.components.DataAndBackupSectionCard
+import com.enthes.presentation.settings.components.LanguageSectionCard
 import com.enthes.presentation.settings.components.toDisplayMessage
 import com.enthes.presentation.theme.EnthesTheme
 import enthes.shared.generated.resources.Res
@@ -147,6 +148,12 @@ fun SettingsContent(
                     selectedThemeMode = state.preferences.themeMode,
                     onSelectThemeMode = { mode ->
                         onEvent(SettingsEvent.OnSelectThemeMode(mode))
+                    },
+                )
+                LanguageSectionCard(
+                    selectedLanguage = state.preferences.language,
+                    onSelectLanguage = { language ->
+                        onEvent(SettingsEvent.OnSelectLanguage(language))
                     },
                 )
                 DataAndBackupSectionCard(
