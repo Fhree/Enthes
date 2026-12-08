@@ -12,6 +12,7 @@ import com.enthes.domain.model.PainZone
 import com.enthes.domain.model.ReminderConfig
 import com.enthes.domain.model.ThemeMode
 import com.enthes.domain.model.UserPreferences
+import com.enthes.domain.reminder.FakeDailyReminderScheduler
 import com.enthes.presentation.backup.BackupFileReadResult
 import com.enthes.presentation.backup.BackupFileWriteResult
 import com.enthes.presentation.locale.FakeAppLocaleController
@@ -373,6 +374,102 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun onToggleReminderPersistsPreferenceAndInvokesScheduler() = runTest(testDispatcher) {
+        val initial = UserPreferences(
+            themeMode = ThemeMode.DARK,
+            language = AppLanguage.SPANISH,
+            reminder = ReminderConfig(enabled = false, hour = 8, minute = 30),
+        )
+        val repository = FakeUserPreferencesRepository(initialPreferences = initial)
+        val scheduler = FakeDailyReminderScheduler()
+        val viewModel = createViewModel(
+            preferencesRepository = repository,
+            dailyReminderScheduler = scheduler,
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsEvent.OnToggleReminder(enabled = true))
+        advanceUntilIdle()
+
+        val expectedEnabled = ReminderConfig(enabled = true, hour = 8, minute = 30)
+        assertEquals(initial.copy(reminder = expectedEnabled), viewModel.uiState.value.preferences)
+        assertEquals(expectedEnabled, repository.preferences.first().reminder)
+        assertEquals(
+            listOf<FakeDailyReminderScheduler.Call>(
+                FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 8, minute = 30),
+            ),
+            scheduler.calls,
+        )
+
+        viewModel.onEvent(SettingsEvent.OnToggleReminder(enabled = false))
+        advanceUntilIdle()
+
+        val expectedDisabled = ReminderConfig(enabled = false, hour = 8, minute = 30)
+        assertEquals(initial.copy(reminder = expectedDisabled), viewModel.uiState.value.preferences)
+        assertEquals(expectedDisabled, repository.preferences.first().reminder)
+        assertEquals(
+            listOf(
+                FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 8, minute = 30),
+                FakeDailyReminderScheduler.Call.Cancel,
+            ),
+            scheduler.calls,
+        )
+    }
+
+    @Test
+    fun onUpdateReminderTimePersistsTimeAndReschedulesOnlyWhenEnabled() = runTest(testDispatcher) {
+        val repository = FakeUserPreferencesRepository(
+            initialPreferences = UserPreferences(
+                reminder = ReminderConfig(enabled = false, hour = 20, minute = 0),
+            ),
+        )
+        val scheduler = FakeDailyReminderScheduler()
+        val viewModel = createViewModel(
+            preferencesRepository = repository,
+            dailyReminderScheduler = scheduler,
+        )
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        advanceUntilIdle()
+
+        viewModel.onEvent(SettingsEvent.OnUpdateReminderTime(hour = 9, minute = 45))
+        advanceUntilIdle()
+
+        assertEquals(
+            ReminderConfig(enabled = false, hour = 9, minute = 45),
+            repository.preferences.first().reminder,
+        )
+        assertTrue(scheduler.calls.isEmpty())
+
+        viewModel.onEvent(SettingsEvent.OnToggleReminder(enabled = true))
+        advanceUntilIdle()
+        viewModel.onEvent(SettingsEvent.OnUpdateReminderTime(hour = 21, minute = 15))
+        advanceUntilIdle()
+
+        assertEquals(
+            ReminderConfig(enabled = true, hour = 21, minute = 15),
+            viewModel.uiState.value.preferences.reminder,
+        )
+        assertEquals(
+            ReminderConfig(enabled = true, hour = 21, minute = 15),
+            repository.preferences.first().reminder,
+        )
+        assertEquals(
+            listOf<FakeDailyReminderScheduler.Call>(
+                FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 9, minute = 45),
+                FakeDailyReminderScheduler.Call.ScheduleDaily(hour = 21, minute = 15),
+            ),
+            scheduler.calls,
+        )
+    }
+
+    @Test
     fun themeModeResolvesDarkThemeAcrossSystemLightAndDarkModes() {
         assertFalse(ThemeMode.SYSTEM.isDarkTheme(systemInDarkTheme = false))
         assertTrue(ThemeMode.SYSTEM.isDarkTheme(systemInDarkTheme = true))
@@ -388,9 +485,11 @@ class SettingsViewModelTest {
         preferencesRepository: FakeUserPreferencesRepository = FakeUserPreferencesRepository(),
         activityRepository: FakeDiseaseActivityRepository = FakeDiseaseActivityRepository(),
         appLocaleController: FakeAppLocaleController = FakeAppLocaleController(),
+        dailyReminderScheduler: FakeDailyReminderScheduler = FakeDailyReminderScheduler(),
     ): SettingsViewModel = SettingsViewModel(
         repository = preferencesRepository,
         appLocaleController = appLocaleController,
+        dailyReminderScheduler = dailyReminderScheduler,
         exportBackupJsonUseCase = ExportBackupJsonUseCase(
             repository = activityRepository,
             clock = fixedClock,

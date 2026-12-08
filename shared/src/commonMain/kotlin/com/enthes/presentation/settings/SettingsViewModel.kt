@@ -6,6 +6,7 @@ import com.enthes.domain.backup.BackupError
 import com.enthes.domain.backup.BackupException
 import com.enthes.domain.backup.ExportBackupJsonUseCase
 import com.enthes.domain.backup.ImportBackupJsonUseCase
+import com.enthes.domain.reminder.DailyReminderScheduler
 import com.enthes.domain.repository.UserPreferencesRepository
 import com.enthes.presentation.backup.BackupFileReadResult
 import com.enthes.presentation.backup.BackupFileWriteResult
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -32,6 +34,7 @@ private data class BackupUiState(
 class SettingsViewModel(
     private val repository: UserPreferencesRepository,
     private val appLocaleController: AppLocaleController,
+    private val dailyReminderScheduler: DailyReminderScheduler,
     private val exportBackupJsonUseCase: ExportBackupJsonUseCase,
     private val importBackupJsonUseCase: ImportBackupJsonUseCase,
     private val timeZone: TimeZone = TimeZone.currentSystemDefault(),
@@ -71,12 +74,48 @@ class SettingsViewModel(
                     appLocaleController.applyLanguage(event.language)
                 }
             }
+            is SettingsEvent.OnToggleReminder -> toggleReminder(event.enabled)
+            is SettingsEvent.OnUpdateReminderTime -> updateReminderTime(
+                hour = event.hour,
+                minute = event.minute,
+            )
             SettingsEvent.OnExportBackupClick -> startExport()
             SettingsEvent.OnImportBackupClick -> startImport()
             is SettingsEvent.OnExportWriteResult -> handleExportWriteResult(event.result)
             is SettingsEvent.OnImportReadResult -> handleImportReadResult(event.result)
             SettingsEvent.OnDismissBackupFeedback -> {
                 backupState.update { it.copy(feedback = null) }
+            }
+        }
+    }
+
+    private fun toggleReminder(enabled: Boolean) {
+        viewModelScope.launch {
+            val updatedReminder = repository.preferences.first().reminder.copy(enabled = enabled)
+            repository.setReminder(updatedReminder)
+            if (updatedReminder.enabled) {
+                dailyReminderScheduler.scheduleDaily(
+                    hour = updatedReminder.hour,
+                    minute = updatedReminder.minute,
+                )
+            } else {
+                dailyReminderScheduler.cancel()
+            }
+        }
+    }
+
+    private fun updateReminderTime(hour: Int, minute: Int) {
+        viewModelScope.launch {
+            val updatedReminder = repository.preferences.first().reminder.copy(
+                hour = hour,
+                minute = minute,
+            )
+            repository.setReminder(updatedReminder)
+            if (updatedReminder.enabled) {
+                dailyReminderScheduler.scheduleDaily(
+                    hour = updatedReminder.hour,
+                    minute = updatedReminder.minute,
+                )
             }
         }
     }

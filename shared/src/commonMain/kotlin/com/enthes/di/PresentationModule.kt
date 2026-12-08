@@ -13,6 +13,7 @@ val presentationModule = module {
         SettingsViewModel(
             repository = get(),
             appLocaleController = get(),
+            dailyReminderScheduler = get(),
             exportBackupJsonUseCase = get(),
             importBackupJsonUseCase = get(),
         )
