@@ -90,7 +90,6 @@
 
     <!-- Tab placeholders -->
     <string name="placeholder_coming_soon">Próximamente</string>
-    <string name="placeholder_today_subtitle">Tu resumen diario de salud y el acceso rápido al registro aparecerán aquí.</string>
     <string name="placeholder_reports_subtitle">Las tendencias de actividad y los informes clínicos aparecerán aquí.</string>
 
     <!-- Settings -->

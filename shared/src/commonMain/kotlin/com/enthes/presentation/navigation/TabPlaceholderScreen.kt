@@ -18,26 +18,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.ic_nav_reports
-import enthes.shared.generated.resources.ic_nav_today
 import enthes.shared.generated.resources.nav_tab_reports
-import enthes.shared.generated.resources.nav_tab_today
 import enthes.shared.generated.resources.placeholder_coming_soon
 import enthes.shared.generated.resources.placeholder_reports_subtitle
-import enthes.shared.generated.resources.placeholder_today_subtitle
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-@Composable
-fun TodayDashboardPlaceholderScreen(modifier: Modifier = Modifier) {
-    TabPlaceholderScreen(
-        titleRes = Res.string.nav_tab_today,
-        subtitleRes = Res.string.placeholder_today_subtitle,
-        iconRes = Res.drawable.ic_nav_today,
-        modifier = modifier,
-    )
-}
 
 @Composable
 fun ReportsPlaceholderScreen(modifier: Modifier = Modifier) {

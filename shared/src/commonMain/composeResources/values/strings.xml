@@ -90,7 +90,6 @@
 
     <!-- Tab placeholders -->
     <string name="placeholder_coming_soon">Coming soon</string>
-    <string name="placeholder_today_subtitle">Your daily health summary and quick check-in will appear here.</string>
     <string name="placeholder_reports_subtitle">Activity trends and clinical summaries will appear here.</string>
 
     <!-- Settings -->

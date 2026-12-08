@@ -90,6 +90,11 @@ class EnthesRoutesTest {
     }
 
     @Test
+    fun startDestinationIsTodayDashboardRoute() {
+        assertEquals(TodayDashboardRoute, ENTHES_START_DESTINATION)
+    }
+
+    @Test
     fun bottomBarVisibilityShowsOnTopLevelTabsAndHidesOnCheckinWizard() {
         assertTrue(shouldShowBottomBar(null))
         assertTrue(shouldShowBottomBar(destinationFor(TodayDashboardRoute::class)))
