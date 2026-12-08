@@ -73,23 +73,15 @@ class TodayDashboardViewModelTest {
     }
 
     @Test
-    fun reactsAutomaticallyWhenTodayActivityIsCreatedEditedAndDeleted() = runTest(testDispatcher) {
+    fun reactsAutomaticallyWhenTodayActivityIsCreatedAndEdited() = runTest(testDispatcher) {
         val today = LocalDate(2026, 12, 8)
         val repository = FakeDiseaseActivityRepository()
-        val viewModel = TodayDashboardViewModel(
-            repository = repository,
-            buildTodayDashboardSummaryUseCase = BuildTodayDashboardSummaryUseCase(),
-            clock = FixedTodayClock(Instant.parse("2026-12-08T10:00:00Z")),
-            timeZone = TimeZone.UTC,
-        )
+        val viewModel = createViewModel(repository, Instant.parse("2026-12-08T10:00:00Z"))
 
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
         advanceUntilIdle()
-
-        val initialReady = assertIs<TodayDashboardUiState.Ready>(viewModel.uiState.value)
-        assertNull(initialReady.summary.todayActivity)
 
         val created = activity(
             id = "today-1",
@@ -135,8 +127,31 @@ class TodayDashboardViewModelTest {
             ),
             afterEdit.summary.recentPainZones,
         )
+    }
 
-        repository.deleteActivity(created.id)
+    @Test
+    fun reactsAutomaticallyWhenTodayActivityIsDeleted() = runTest(testDispatcher) {
+        val today = LocalDate(2026, 12, 8)
+        val existing = activity(
+            id = "today-1",
+            date = today,
+            pain = 5,
+            fatigue = 4,
+            flare = true,
+            painZones = setOf(PainZone.LUMBAR),
+        )
+        val repository = FakeDiseaseActivityRepository(initialActivities = listOf(existing))
+        val viewModel = createViewModel(repository, Instant.parse("2026-12-08T10:00:00Z"))
+
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        advanceUntilIdle()
+
+        val beforeDelete = assertIs<TodayDashboardUiState.Ready>(viewModel.uiState.value)
+        assertEquals(existing, beforeDelete.summary.todayActivity)
+
+        repository.deleteActivity(existing.id)
         advanceUntilIdle()
 
         val afterDelete = assertIs<TodayDashboardUiState.Ready>(viewModel.uiState.value)
@@ -196,6 +211,17 @@ class TodayDashboardViewModelTest {
         assertEquals(localTodayEntry, afterTodayEntry.summary.todayActivity)
         assertEquals(2, afterTodayEntry.summary.last7Days.last().painLevel)
     }
+
+    private fun createViewModel(
+        repository: FakeDiseaseActivityRepository,
+        instant: Instant,
+        timeZone: TimeZone = TimeZone.UTC,
+    ): TodayDashboardViewModel = TodayDashboardViewModel(
+        repository = repository,
+        buildTodayDashboardSummaryUseCase = BuildTodayDashboardSummaryUseCase(),
+        clock = FixedTodayClock(instant),
+        timeZone = timeZone,
+    )
 
     private fun activity(
         id: String,
