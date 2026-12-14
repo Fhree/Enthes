@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import com.enthes.domain.model.ThemeMode
 
 val EnthesLightColorScheme = lightColorScheme(
@@ -110,6 +111,18 @@ fun enthesTopAppBarColors(): TopAppBarColors {
             navigationIconContentColor = colorScheme.onPrimary,
             actionIconContentColor = colorScheme.onPrimary,
         )
+    }
+}
+
+@Composable
+fun enthesWizardProgressColor(isCompleted: Boolean): Color {
+    val colorScheme = MaterialTheme.colorScheme
+    return if (!isCompleted) {
+        colorScheme.secondary
+    } else if (LocalIsDarkTheme.current) {
+        colorScheme.onSecondaryContainer
+    } else {
+        colorScheme.secondaryContainer
     }
 }
 

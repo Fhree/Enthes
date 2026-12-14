@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.enthes.presentation.checkin.components.CheckinSummaryStep
@@ -30,6 +31,7 @@ import com.enthes.presentation.checkin.components.FlareAndZonesStep
 import com.enthes.presentation.checkin.components.StiffnessRangeSelector
 import com.enthes.presentation.navigation.PlatformBackHandler
 import com.enthes.presentation.theme.enthesTopAppBarColors
+import com.enthes.presentation.theme.enthesWizardProgressColor
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.cd_navigate_back
 import enthes.shared.generated.resources.error_duplicate_date
@@ -180,8 +182,13 @@ private fun CheckinWizardTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp),
-                color = MaterialTheme.colorScheme.secondary,
+                color = enthesWizardProgressColor(
+                    isCompleted = state.currentStep == CheckinWizardStep.SUMMARY,
+                ),
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                strokeCap = StrokeCap.Butt,
+                gapSize = 0.dp,
+                drawStopIndicator = {},
             )
         }
     }
