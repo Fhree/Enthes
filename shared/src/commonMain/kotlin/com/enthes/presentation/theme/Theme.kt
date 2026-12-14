@@ -97,11 +97,11 @@ fun enthesTopAppBarColors(): TopAppBarColors {
     val colorScheme = MaterialTheme.colorScheme
     return if (LocalIsDarkTheme.current) {
         TopAppBarDefaults.topAppBarColors(
-            containerColor = colorScheme.surface,
-            scrolledContainerColor = colorScheme.surface,
-            titleContentColor = colorScheme.onSurface,
-            navigationIconContentColor = colorScheme.onSurface,
-            actionIconContentColor = colorScheme.onSurface,
+            containerColor = colorScheme.primaryContainer,
+            scrolledContainerColor = colorScheme.primaryContainer,
+            titleContentColor = colorScheme.onPrimaryContainer,
+            navigationIconContentColor = colorScheme.onPrimaryContainer,
+            actionIconContentColor = colorScheme.onPrimaryContainer,
         )
     } else {
         TopAppBarDefaults.topAppBarColors(
