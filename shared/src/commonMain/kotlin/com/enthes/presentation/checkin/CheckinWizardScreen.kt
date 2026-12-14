@@ -182,9 +182,7 @@ private fun CheckinWizardTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp),
-                color = enthesWizardProgressColor(
-                    isCompleted = state.currentStep == CheckinWizardStep.SUMMARY,
-                ),
+                color = enthesWizardProgressColor(),
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 strokeCap = StrokeCap.Butt,
                 gapSize = 0.dp,

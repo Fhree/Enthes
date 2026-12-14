@@ -115,12 +115,10 @@ fun enthesTopAppBarColors(): TopAppBarColors {
 }
 
 @Composable
-fun enthesWizardProgressColor(isCompleted: Boolean): Color {
+fun enthesWizardProgressColor(): Color {
     val colorScheme = MaterialTheme.colorScheme
-    return if (!isCompleted) {
+    return if (LocalIsDarkTheme.current) {
         colorScheme.secondary
-    } else if (LocalIsDarkTheme.current) {
-        colorScheme.onSecondaryContainer
     } else {
         colorScheme.secondaryContainer
     }
