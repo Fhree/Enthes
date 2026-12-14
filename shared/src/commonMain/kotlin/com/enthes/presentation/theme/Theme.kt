@@ -2,11 +2,14 @@ package com.enthes.presentation.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.enthes.domain.model.ThemeMode
 
 val EnthesLightColorScheme = lightColorScheme(
@@ -79,11 +82,35 @@ val EnthesDarkColorScheme = darkColorScheme(
     inversePrimary = InversePrimaryDark,
 )
 
+private val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
 object EnthesTheme {
     val evaSeverityPalette: EvaSeverityPalette
         @Composable
         @ReadOnlyComposable
         get() = LocalEvaSeverityPalette.current
+}
+
+@Composable
+fun enthesTopAppBarColors(): TopAppBarColors {
+    val colorScheme = MaterialTheme.colorScheme
+    return if (LocalIsDarkTheme.current) {
+        TopAppBarDefaults.topAppBarColors(
+            containerColor = colorScheme.surface,
+            scrolledContainerColor = colorScheme.surface,
+            titleContentColor = colorScheme.onSurface,
+            navigationIconContentColor = colorScheme.onSurface,
+            actionIconContentColor = colorScheme.onSurface,
+        )
+    } else {
+        TopAppBarDefaults.topAppBarColors(
+            containerColor = colorScheme.primary,
+            scrolledContainerColor = colorScheme.primary,
+            titleContentColor = colorScheme.onPrimary,
+            navigationIconContentColor = colorScheme.onPrimary,
+            actionIconContentColor = colorScheme.onPrimary,
+        )
+    }
 }
 
 fun ThemeMode.isDarkTheme(systemInDarkTheme: Boolean): Boolean = when (this) {
@@ -102,6 +129,7 @@ fun EnthesTheme(
 
     CompositionLocalProvider(
         LocalEvaSeverityPalette provides evaSeverityPalette,
+        LocalIsDarkTheme provides darkTheme,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

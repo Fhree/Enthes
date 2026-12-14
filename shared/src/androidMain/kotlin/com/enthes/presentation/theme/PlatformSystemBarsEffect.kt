@@ -19,11 +19,7 @@ actual fun PlatformSystemBarsEffect(darkTheme: Boolean) {
 
     DisposableEffect(activity, darkTheme) {
         activity?.enableEdgeToEdge(
-            statusBarStyle = if (darkTheme) {
-                SystemBarStyle.dark(Color.TRANSPARENT)
-            } else {
-                SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-            },
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = if (darkTheme) {
                 SystemBarStyle.dark(Color.TRANSPARENT)
             } else {
