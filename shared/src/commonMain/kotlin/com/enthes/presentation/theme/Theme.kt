@@ -2,11 +2,15 @@ package com.enthes.presentation.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import com.enthes.domain.model.ThemeMode
 
 val EnthesLightColorScheme = lightColorScheme(
@@ -32,6 +36,11 @@ val EnthesLightColorScheme = lightColorScheme(
     onSurface = OnSurfaceLight,
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
+    surfaceContainerLowest = SurfaceContainerLowestLight,
+    surfaceContainerLow = SurfaceContainerLowLight,
+    surfaceContainer = SurfaceContainerLight,
+    surfaceContainerHigh = SurfaceContainerHighLight,
+    surfaceContainerHighest = SurfaceContainerHighestLight,
     outline = OutlineLight,
     outlineVariant = OutlineVariantLight,
     inverseSurface = InverseSurfaceLight,
@@ -62,6 +71,11 @@ val EnthesDarkColorScheme = darkColorScheme(
     onSurface = OnSurfaceDark,
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = OnSurfaceVariantDark,
+    surfaceContainerLowest = SurfaceContainerLowestDark,
+    surfaceContainerLow = SurfaceContainerLowDark,
+    surfaceContainer = SurfaceContainerDark,
+    surfaceContainerHigh = SurfaceContainerHighDark,
+    surfaceContainerHighest = SurfaceContainerHighestDark,
     outline = OutlineDark,
     outlineVariant = OutlineVariantDark,
     inverseSurface = InverseSurfaceDark,
@@ -69,11 +83,45 @@ val EnthesDarkColorScheme = darkColorScheme(
     inversePrimary = InversePrimaryDark,
 )
 
+private val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
 object EnthesTheme {
     val evaSeverityPalette: EvaSeverityPalette
         @Composable
         @ReadOnlyComposable
         get() = LocalEvaSeverityPalette.current
+}
+
+@Composable
+fun enthesTopAppBarColors(): TopAppBarColors {
+    val colorScheme = MaterialTheme.colorScheme
+    return if (LocalIsDarkTheme.current) {
+        TopAppBarDefaults.topAppBarColors(
+            containerColor = colorScheme.primaryContainer,
+            scrolledContainerColor = colorScheme.primaryContainer,
+            titleContentColor = colorScheme.onPrimaryContainer,
+            navigationIconContentColor = colorScheme.onPrimaryContainer,
+            actionIconContentColor = colorScheme.onPrimaryContainer,
+        )
+    } else {
+        TopAppBarDefaults.topAppBarColors(
+            containerColor = colorScheme.primary,
+            scrolledContainerColor = colorScheme.primary,
+            titleContentColor = colorScheme.onPrimary,
+            navigationIconContentColor = colorScheme.onPrimary,
+            actionIconContentColor = colorScheme.onPrimary,
+        )
+    }
+}
+
+@Composable
+fun enthesWizardProgressColor(): Color {
+    val colorScheme = MaterialTheme.colorScheme
+    return if (LocalIsDarkTheme.current) {
+        colorScheme.secondary
+    } else {
+        colorScheme.secondaryContainer
+    }
 }
 
 fun ThemeMode.isDarkTheme(systemInDarkTheme: Boolean): Boolean = when (this) {
@@ -92,6 +140,7 @@ fun EnthesTheme(
 
     CompositionLocalProvider(
         LocalEvaSeverityPalette provides evaSeverityPalette,
+        LocalIsDarkTheme provides darkTheme,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

@@ -173,7 +173,6 @@
     <string name="today_flare_none">Sin brote activo</string>
     <string name="today_action_edit_checkin">Editar registro</string>
     <string name="today_pulse_title">Últimos 7 días</string>
-    <string name="today_pulse_subtitle">Pulso de dolor (EVN 0–10)</string>
     <string name="today_pulse_unlogged_symbol">—</string>
     <string name="today_pulse_cd_logged">%1$s: Dolor %2$d de 10</string>
     <string name="today_pulse_cd_logged_flare">%1$s: Dolor %2$d de 10, brote activo</string>

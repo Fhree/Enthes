@@ -86,8 +86,9 @@ internal fun DailyReminderSectionCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            containerColor = MaterialTheme.colorScheme.surface,
         ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier
@@ -135,7 +136,7 @@ private fun DailyReminderHeader(modifier: Modifier = Modifier) {
                 text = stringResource(Res.string.settings_reminder_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = stringResource(Res.string.settings_reminder_subtitle),
@@ -156,7 +157,7 @@ private fun ReminderToggleCard(
     val containerColor = if (enabled) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.surface
+        MaterialTheme.colorScheme.surfaceContainer
     }
     val contentColor = if (enabled) {
         MaterialTheme.colorScheme.onPrimaryContainer
@@ -248,9 +249,9 @@ private fun ReminderTimeCard(
     val shape = RoundedCornerShape(14.dp)
     val isEnabled = reminder.enabled
     val containerColor = if (isEnabled) {
-        MaterialTheme.colorScheme.surface
+        MaterialTheme.colorScheme.surfaceContainer
     } else {
-        MaterialTheme.colorScheme.surface.copy(alpha = DISABLED_CONTAINER_ALPHA)
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = DISABLED_CONTAINER_ALPHA)
     }
     val titleColor = if (isEnabled) {
         MaterialTheme.colorScheme.onSurface

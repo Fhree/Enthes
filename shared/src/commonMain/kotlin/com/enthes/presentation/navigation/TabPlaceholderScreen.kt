@@ -10,12 +10,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.enthes.presentation.theme.enthesTopAppBarColors
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.ic_nav_reports
 import enthes.shared.generated.resources.nav_tab_reports
@@ -50,10 +50,7 @@ private fun TabPlaceholderScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
+                colors = enthesTopAppBarColors(),
             )
         },
     ) { paddingValues ->
