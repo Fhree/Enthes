@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -113,8 +112,6 @@ private fun ActiveFlareSelectorRow(
         ErgonomicToggleCard(
             label = stringResource(Res.string.action_no),
             isSelected = !hasActiveFlare,
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             onClick = { onSetActiveFlare(false) },
             modifier = Modifier
                 .weight(1f)
@@ -123,8 +120,6 @@ private fun ActiveFlareSelectorRow(
         ErgonomicToggleCard(
             label = stringResource(Res.string.action_yes),
             isSelected = hasActiveFlare,
-            selectedContainerColor = MaterialTheme.colorScheme.errorContainer,
-            selectedContentColor = MaterialTheme.colorScheme.onErrorContainer,
             onClick = { onSetActiveFlare(true) },
             modifier = Modifier
                 .weight(1f)
@@ -154,8 +149,6 @@ private fun PainZoneGrid(
                     ErgonomicToggleCard(
                         label = stringResource(zone.labelRes()),
                         isSelected = zone in selectedZones,
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         onClick = { onTogglePainZone(zone) },
                         modifier = Modifier
                             .weight(1f)
@@ -174,18 +167,16 @@ private fun PainZoneGrid(
 private fun ErgonomicToggleCard(
     label: String,
     isSelected: Boolean,
-    selectedContainerColor: Color,
-    selectedContentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val containerColor = if (isSelected) {
-        selectedContainerColor
+        MaterialTheme.colorScheme.primaryContainer
     } else {
         MaterialTheme.colorScheme.surfaceVariant
     }
     val contentColor = if (isSelected) {
-        selectedContentColor
+        MaterialTheme.colorScheme.onPrimaryContainer
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
