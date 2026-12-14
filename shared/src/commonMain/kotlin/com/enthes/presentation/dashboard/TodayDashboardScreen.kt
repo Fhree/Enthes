@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,6 +31,7 @@ import com.enthes.presentation.dashboard.components.Last7DaysPulseCard
 import com.enthes.presentation.dashboard.components.RecentPainZonesCard
 import com.enthes.presentation.dashboard.components.TodayHeroCard
 import com.enthes.presentation.theme.EnthesTheme
+import com.enthes.presentation.theme.enthesTopAppBarColors
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.nav_tab_today
 import kotlinx.datetime.LocalDate
@@ -72,10 +72,7 @@ fun TodayDashboardContent(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.nav_tab_today)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
+                colors = enthesTopAppBarColors(),
             )
         },
     ) { paddingValues ->

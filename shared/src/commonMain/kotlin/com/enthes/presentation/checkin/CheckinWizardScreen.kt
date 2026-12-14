@@ -15,7 +15,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import com.enthes.presentation.checkin.components.EvaThermometerSelector
 import com.enthes.presentation.checkin.components.FlareAndZonesStep
 import com.enthes.presentation.checkin.components.StiffnessRangeSelector
 import com.enthes.presentation.navigation.PlatformBackHandler
+import com.enthes.presentation.theme.enthesTopAppBarColors
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.cd_navigate_back
 import enthes.shared.generated.resources.error_duplicate_date
@@ -139,6 +139,8 @@ private fun CheckinWizardTopBar(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val topBarColors = enthesTopAppBarColors()
+
     Column(modifier = modifier.fillMaxWidth()) {
         TopAppBar(
             navigationIcon = {
@@ -163,16 +165,12 @@ private fun CheckinWizardTopBar(
                                 TOTAL_WIZARD_STEPS,
                             ),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = topBarColors.titleContentColor.copy(alpha = 0.8f),
                         )
                     }
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-            ),
+            colors = topBarColors,
         )
         if (!state.isEditMode) {
             LinearProgressIndicator(

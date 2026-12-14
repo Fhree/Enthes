@@ -17,7 +17,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +35,7 @@ import com.enthes.domain.model.PainZone
 import com.enthes.presentation.dashboard.components.ActivityItemCard
 import com.enthes.presentation.dashboard.components.EmptyDashboardPlaceholder
 import com.enthes.presentation.theme.EnthesTheme
+import com.enthes.presentation.theme.enthesTopAppBarColors
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.action_cancel
 import enthes.shared.generated.resources.action_delete
@@ -102,15 +102,14 @@ fun DashboardContent(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.dashboard_title)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
+                colors = enthesTopAppBarColors(),
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAddCheckin,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.semantics {
                     contentDescription = addCheckinContentDescription
                 },

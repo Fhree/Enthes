@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,6 +33,7 @@ import com.enthes.presentation.settings.components.DataAndBackupSectionCard
 import com.enthes.presentation.settings.components.LanguageSectionCard
 import com.enthes.presentation.settings.components.toDisplayMessage
 import com.enthes.presentation.theme.EnthesTheme
+import com.enthes.presentation.theme.enthesTopAppBarColors
 import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.settings_reminder_permission_denied
 import enthes.shared.generated.resources.settings_title
@@ -118,10 +117,7 @@ fun SettingsContent(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.settings_title)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                ),
+                colors = enthesTopAppBarColors(),
             )
         },
     ) { paddingValues ->
