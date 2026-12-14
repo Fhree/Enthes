@@ -173,7 +173,6 @@
     <string name="today_flare_none">No active flare</string>
     <string name="today_action_edit_checkin">Edit check-in</string>
     <string name="today_pulse_title">Last 7 days</string>
-    <string name="today_pulse_subtitle">Pain pulse (EVN 0–10)</string>
     <string name="today_pulse_unlogged_symbol">—</string>
     <string name="today_pulse_cd_logged">%1$s: Pain %2$d of 10</string>
     <string name="today_pulse_cd_logged_flare">%1$s: Pain %2$d of 10, active flare</string>

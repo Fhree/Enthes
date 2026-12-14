@@ -36,7 +36,6 @@ import enthes.shared.generated.resources.Res
 import enthes.shared.generated.resources.today_pulse_cd_logged
 import enthes.shared.generated.resources.today_pulse_cd_logged_flare
 import enthes.shared.generated.resources.today_pulse_cd_unlogged
-import enthes.shared.generated.resources.today_pulse_subtitle
 import enthes.shared.generated.resources.today_pulse_title
 import enthes.shared.generated.resources.today_pulse_unlogged_symbol
 import kotlinx.datetime.LocalDate
@@ -66,19 +65,12 @@ fun Last7DaysPulseCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(Res.string.today_pulse_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(Res.string.today_pulse_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = stringResource(Res.string.today_pulse_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
