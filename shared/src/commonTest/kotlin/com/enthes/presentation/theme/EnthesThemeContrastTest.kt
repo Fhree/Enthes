@@ -64,6 +64,8 @@ class EnthesThemeContrastTest {
         ColorPair("tertiaryContainer/onTertiaryContainer", scheme.tertiaryContainer, scheme.onTertiaryContainer),
         ColorPair("background/onBackground", scheme.background, scheme.onBackground),
         ColorPair("surface/onSurface", scheme.surface, scheme.onSurface),
+        ColorPair("surface/primary", scheme.surface, scheme.primary),
+        ColorPair("surfaceVariant/onSurface", scheme.surfaceVariant, scheme.onSurface),
         ColorPair("surfaceVariant/onSurfaceVariant", scheme.surfaceVariant, scheme.onSurfaceVariant),
         ColorPair("surfaceContainer/onSurfaceVariant", scheme.surfaceContainer, scheme.onSurfaceVariant),
         ColorPair("error/onError", scheme.error, scheme.onError),
